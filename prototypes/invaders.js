@@ -43,12 +43,13 @@ function invaderPortrait(species,x,y,time) {
 
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
+let hitFlashes=[];
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
 }
@@ -103,7 +104,7 @@ function takeInvaderHit(){
   const spare=progress.invaderSpares>0;
   attempts++;
   progress.invaderSpares=spare ? progress.invaderSpares-1 : 2;
-  save();
+  save(spare?player:1-player);
   const snapshot=document.createElement('canvas');
   snapshot.width=c.width;snapshot.height=c.height;
   const ctx=snapshot.getContext('2d');
@@ -212,14 +213,32 @@ function invaders(dt){
         waveExit={time:0,x:hit.x+offset,y:hit.y};
         progress.invaders++;
         if(species===2)progress.invaderSpares=2;
-        save();
-      }
+        save(species===2?1-player:player);
+      }else hitFlashes.push({x:hit.x+offset,y:hit.y,age:0});
       continue;
     }
     if(elder&&!elder.freed&&Math.abs(s.x-elder.x)<12&&Math.abs(s.y-elder.y)<11){
       invaderSound('rescue');elder.freed=true;elder.warning=0;s.y=-20;
     }
   }
+  for(const hit of hitFlashes){
+    hit.age+=dt;
+    const f=Math.min(1,hit.age/.18);
+    g.save();g.globalAlpha=1-f;
+    for(const side of [-1,1]){
+      if(species===0){
+        const x=hit.x+side*6,y=hit.y-2-f*4;
+        rect(x-1,y,3,2,ink[4]);rect(x-1,y-2,1,2,ink[5]);rect(x+1,y-2,1,2,ink[5]);
+      }else if(species===1){
+        const x=hit.x+side*(5-3*f);
+        rect(x,hit.y+2,1,4,ink[4]);rect(x-1,hit.y+5,3,1,ink[5]);
+      }else{
+        for(let j=0;j<3;j++)rect(hit.x+side*(2+j+2*f),hit.y+j*2-3*f,2,1,ink[3+j]);
+      }
+    }
+    g.restore();
+  }
+  hitFlashes=hitFlashes.filter(hit=>hit.age<.18);
   shots=shots.filter(s=>s.y>29);
   let collided=false;
   for(const b of bombs){

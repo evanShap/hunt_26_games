@@ -59,7 +59,7 @@ const prizeFilm=(()=>{
   }
   function render(t){
     const cameraTime=t-prizeTiming.extraDance;
-    const pull=fade(cameraTime,3,9),pan=fade(cameraTime,8,14);
+    const pull=fade(t,1.5,prizeTiming.extraDance+9),pan=fade(cameraTime,8,14);
     const zoom=2.75-1.54*pull+.17*pan;
     const cx=151+241*pan,cy=143-33*pull+4*pan;
     p.save();p.scale(3,3);p.clearRect(0,0,width,height);p.translate(width/2,height/2);p.scale(zoom,zoom);p.translate(-cx,-cy);

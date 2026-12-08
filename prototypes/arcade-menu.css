@@ -52,3 +52,15 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 #handoff[data-scene=win] #handoffTitle{color:#ffdf93}
 #handoff[data-scene=loss] #handoffTitle{color:#ffa499}
 @media(max-height:600px){#handoff:is([data-scene=win],[data-scene=loss]) #turnPoster canvas{width:120px}}
+
+#pausePanel{background:#20243a;color:#fff1ce;border:3px solid #ffce77;text-align:center;padding:16px 40px}
+#pausePanel::backdrop{background:#101326ca}
+#pausePanel h2{margin:.25em 0}
+.choice .prizePoster{display:block;box-sizing:border-box;width:100%;aspect-ratio:160/76;object-fit:contain;padding:3px;background:#42283b;border-bottom:2px solid var(--trim);image-rendering:pixelated}
+@media(max-height:900px){
+  body:has(#reactor:not([hidden])){margin:4px 10px}
+  body:has(#reactor:not([hidden]))>h1{display:none}
+  body:has(#reactor:not([hidden])) #status,#reactor #round{margin:3px auto}
+  #reactor{padding:4px 10px}
+  #reactor #reactorCanvas{display:block;margin:auto;box-sizing:border-box;width:min(100%,calc((100dvh - 232px)*1.142857))!important}
+}

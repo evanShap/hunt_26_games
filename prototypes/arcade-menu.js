@@ -1,6 +1,9 @@
 // Paint the menu posters with the arcade's own pixel art, then cache the stills.
 const menuPosters=new Map();
 function posterFor(game){
+  if(game==='prize'){
+    const image=new Image();image.src='ballroom-cup.png';image.className='prizePoster';image.alt='';return image;
+  }
   if(!menuPosters.has(game)){
     const w=160,h=76;
     g.save();g.setTransform(1,0,0,1,0,0);
@@ -25,10 +28,6 @@ function posterFor(game){
         g.fillStyle='#ffffff65';g.beginPath();g.moveTo(x-8,y-20);g.lineTo(x+6,y-5);g.lineTo(x-15,y-6);g.fill();
         g.fillStyle='#180e4466';g.beginPath();g.moveTo(x+6,y-5);g.lineTo(x+16,y-6);g.lineTo(x,y+20);g.fill();
       });
-    }else{
-      rect(63,18,34,17,'#ffe283');rect(66,35,28,6,'#f1b84a');rect(70,41,20,5,'#e6993d');
-      rect(77,46,6,9,'#ffe283');rect(66,55,28,4,'#ffcc68');rect(61,59,38,5,'#765341');
-      for(const x of [54,97]){rect(x,20,9,3,'#ffda78');rect(x<80?x:x+6,23,3,10,'#ffda78');rect(x,33,9,3,'#edab43');}
     }
     const art=document.createElement('canvas');art.width=w;art.height=h;
     art.getContext('2d').drawImage(c,0,0,w,h,0,0,w,h);

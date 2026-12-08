@@ -4,7 +4,7 @@ Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt
 
 ## Play the arcade
 
-Open [Council Bot ’86](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape or Council Invaders. In Invaders, clear a Sneed, Snood and Snad wave in each level. A pulse frees a controlled elder from his wandering pod. In Butter, climb to the lettuce. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The title menu plays *Council Challenger* on load when the browser allows autoplay, or after a click or keypress. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
+Open [Council Bot ’86](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Choose any of the three games. In Invaders, clear a Sneed, Snood and Snad wave in each level. A pulse frees a controlled elder from his wandering pod. In Butter, climb to the lettuce. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The title menu plays *Council Challenger* on load when the browser allows autoplay, or after a click or keypress. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. Audio settings and the next player survive reloads. Switching away pauses active play until Resume. It loads the same local player names, and saves progress separately from V12.
 
 ## Play the reference
 
@@ -40,6 +40,6 @@ One shared controller owns the active scene, player handoff, banked progress in 
 
 ## Development
 
-Start with [the implementation spec](docs/implementation_spec.md), then play the corresponding V12 stage. The desktop implementation is awaiting design review. For each approved milestone, make the smallest playable change and compare both versions at the same desktop size. Check the feel with a keyboard, including handing it to the next player. The [implementation plan](docs/plan.md) gives each milestone a play check.
+Start with [the implementation spec](docs/implementation_spec.md), then play the corresponding V12 stage. The desktop arcade has completed family playtesting and a two-player hunt run. For each approved milestone, make the smallest playable change and compare both versions at the same desktop size. Check the feel with a keyboard, including handing it to the next player. The [implementation plan](docs/plan.md) gives each milestone a play check.
 
 Released under the [MIT License](LICENSE).
