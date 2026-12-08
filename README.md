@@ -1,0 +1,31 @@
+# Council Bot ’86 · hunt_26_games
+
+Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt, two players share a keyboard and pass three mandatory human proficiency tests. Pick any test, take turns after wins and losses, and collect three gold trophies.
+
+## Play the reference
+
+Open [prototypes/v12.html](prototypes/v12.html) in a desktop browser. It includes all three games, animated handoffs, synthesized transition jingles and local progress. For a consistent browser save across sessions, run this from the repository root with Python 3:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory prototypes
+```
+
+Open [the arcade](http://127.0.0.1:8000/v12.html). Return using the same browser and address to resume. Select a test and press **GO!** to begin.
+
+| Test | How to play |
+| --- | --- |
+| Butter’s Great Escape | Reach the lettuce. Walk with Left/Right, enter slime with Up/Down, steer with the arrows and hold Space to shelter in your shell. |
+| Council Invaders | Move with Left/Right and hold Space to send deactivation pulses. Clear three waves. |
+| Chromatic Reactor | Predict the crystal mix. Drag the color arc or use the rotation buttons, then lock your guess before time runs out. |
+
+## Proposed architecture
+
+Keep the desktop game static and offline-capable. A single HTML entry point can load plain JavaScript modules from a local server. Use Canvas 2D for sprites and playfields, HTML buttons for menus and turn screens, and Web Audio for original music. Check art and music into the project so play needs no network requests.
+
+One shared controller owns the active scene, player handoff, banked progress in localStorage, and the audio transition. Each of three game modules owns its stage, input and drawing, and reports a win or loss. Keep the current attempt in memory. Save a completed stage immediately. Use a separate save key for the desktop game so comparing builds preserves the reference campaign.
+
+## Development
+
+Start with [the implementation spec](docs/implementation_spec.md), then play the corresponding V12 stage. The desktop implementation is awaiting design review. For each approved milestone, make the smallest playable change and compare both versions at the same desktop size. Check the feel with a keyboard, including handing it to the next player. The [implementation plan](docs/plan.md) gives each milestone a play check.
+
+Released under the [MIT License](LICENSE).
