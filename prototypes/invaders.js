@@ -95,13 +95,10 @@ function invaderSound(kind){
 function takeInvaderHit(){
   attempts++;
   if(progress.invaderSpares>0){
-    progress.invaderSpares--; save(); swap();
-    showTurn('loss',()=>{
-      ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
-      if(elder){elder.warning=0;elder.cooldown=1.9;}
-    });
-    $('handoffTitle').textContent='Spare ship ready!';
-    $('handoffDetail').textContent='Continue this wave · '+progress.invaderSpares+' spares left';
+    progress.invaderSpares--;
+    save();
+    ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
+    if(elder){elder.warning=0;elder.cooldown=1.9;}
     invaderSound('spare');
   }else{
     progress.invaderSpares=2;save();loseRound();
@@ -185,7 +182,14 @@ function invaders(dt){
   }
   bombs=bombs.filter(b=>b.y<240);
   drawMenorah(ship);
-  txt('SPARES '+progress.invaderSpares,192,24,'#ffdb7e');
+  for(let i=0;i<progress.invaderSpares;i++){
+    g.save();
+    g.translate(242-i*22,16);
+    g.scale(.5,.5);
+    g.translate(0,-200);
+    drawMenorah(0);
+    g.restore();
+  }
   txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
   if (!aliens.some(a=>a.alive)) {
