@@ -56,7 +56,7 @@ function playScoreBeat(s, step, at, duration) {
   if (s.hats.includes(tick)) kitchenNoise(when, .034, 6400, .18);
 }
 let percussionBuffer;
-function kitchenNoise(at, length, cutoff, gain) {
+function kitchenNoise(at, length, cutoff, gain, endFrequency) {
   if (!percussionBuffer || percussionBuffer.sampleRate !== audioCtx.sampleRate) {
     percussionBuffer = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate * .12), audioCtx.sampleRate);
     const data = percussionBuffer.getChannelData(0);
@@ -68,7 +68,12 @@ function kitchenNoise(at, length, cutoff, gain) {
   }
   const source = audioCtx.createBufferSource(), filter = audioCtx.createBiquadFilter(), env = audioCtx.createGain();
   source.buffer = percussionBuffer;
-  filter.type = 'highpass'; filter.frequency.value = cutoff;
+  filter.type = endFrequency ? 'bandpass' : 'highpass';
+  filter.frequency.setValueAtTime(cutoff, at);
+  if (endFrequency) {
+    filter.Q.value = 2.4;
+    filter.frequency.exponentialRampToValueAtTime(endFrequency, at + length);
+  }
   env.gain.setValueAtTime(gain, at); env.gain.exponentialRampToValueAtTime(.001, at + length);
   source.connect(filter); filter.connect(env); env.connect(audioBus);
   voices.push(source);
@@ -80,6 +85,12 @@ function kitchenNoise(at, length, cutoff, gain) {
 }
 function kitchenEffect(kind) {
   if (!soundOn || !audioCtx) return;
+  if (kind === 'squelch') {
+    const at = audioCtx.currentTime;
+    kitchenNoise(at, .09, 860, .14, 290);
+    tone(45, at + .025, .055, 'triangle', .065);
+    return;
+  }
   const softCues = {tuck:[72,65], peek:[67,74], gripWarning:[79,76]};
   if (softCues[kind]) {
     const warning = kind === 'gripWarning';
