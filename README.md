@@ -4,7 +4,7 @@ Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt
 
 ## Play the Butter tuning build
 
-Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Hold Space as a pet approaches to see it break pursuit. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The menu plays *Lantern Circuit* after the first interaction. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the game screen. It loads the same local player names, and saves progress separately from V12.
+Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Hold Space as a pet approaches to see it break pursuit. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The menu plays *Lantern Circuit* after the first interaction. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
 
 ## Play the reference
 
@@ -18,7 +18,7 @@ Open [the arcade](http://127.0.0.1:8000/v12.html). Return using the same browser
 
 | Test | How to play |
 | --- | --- |
-| Butter’s Great Escape | Reach the lettuce. Walk with Left/Right, enter slime with Up/Down, steer with the arrows and hold Space to shelter in your shell. |
+| Butter’s Great Escape | Reach the lettuce. Scoot with Left/Right, enter slime with Up/Down, steer with the arrows and hold Space to shelter in your shell. |
 | Council Invaders | Move with Left/Right and hold Space to send deactivation pulses. Clear three waves. |
 | Chromatic Reactor | Predict the crystal mix. Drag the color arc or use the rotation buttons, then lock your guess before time runs out. |
 

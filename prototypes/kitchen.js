@@ -53,7 +53,11 @@ const kitchenArt = (() => {
     tile(shell, -8, -6 + stride);
     g.restore();
   }
-  function pet(x, y, flip, time, feather) {
+  const ratCoats = [
+    {...colors, r: '#b78555', s: '#dbb382'},
+    {...colors, r: '#513024', s: '#855740'}
+  ];
+  function pet(x, y, flip, time, feather, coat) {
     const beat = Math.floor(time * (feather ? 7 : 9)) % 2;
     g.save();
     g.translate(Math.round(x), Math.round(y));
@@ -67,7 +71,7 @@ const kitchenArt = (() => {
       g.scale(2, 2);
       rect(-13, 0, 6, 1, colors.p);
       rect(-16, beat ? -1 : 1, 4, 1, colors.p);
-      tile(mouse, -8, -6);
+      tile(mouse, -8, -6, ratCoats[coat]);
       rect(-5 + beat, 2, 3, 2, colors.p);
       rect(2 - beat, 2, 3, 2, colors.p);
     }
