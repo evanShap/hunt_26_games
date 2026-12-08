@@ -96,7 +96,7 @@ const reactorArt = (() => {
     }
     rg.restore();
     rr(8,6,624,40,'#100e27ed');rr(10,7,4,36,'#b28afc');
-    rr(13,237,110,22,'#100e27eb');rr(491,237,136,22,'#100e27eb');
+    rr(13,237,110,22,'#100e27eb');
     rr(176,510,288,29,'#100e27ee');
   }
   function crystal(x,y,color,lit=true) {
