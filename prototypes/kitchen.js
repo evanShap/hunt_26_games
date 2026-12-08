@@ -17,6 +17,12 @@ const kitchenArt = (() => {
     'xgghaaoooxaagx','xggaoxxxaoxagx','xgaoxggxaoxagx',
     'xgaoxgaxooxagx','xgaooxxxoaagx.','.xgaaoooaagx..','..xxgggggxx...'
   ];
+  const wallShell = [
+    '....xxxxx....','..xxgggggxx..','.xghhhaaagax.',
+    '.xghaooooagx.','xggaoxxxoaagx','xgaoagggxoagx',
+    'xgaoxgaxxoagx','xgaoxgggoaagx','.xgaooooaagx.',
+    '.xxgaaaaagxx.','..xxgggggxx..','....xxxxx....'
+  ];
   const leaf = [
     '....xx...xx....','..xxllx.xlcxx..','.xllcclxcllccx.',
     'xlcccclcclcccvx','xvcclclclccvcvx','.xvclcllccvcvx.',
@@ -41,7 +47,20 @@ const kitchenArt = (() => {
     const stride = !hidden && (dx || dy) ? Math.floor(time * 8) % 2 : 0;
     g.save();
     g.translate(Math.round(x), Math.round(y));
-    if (climbing) g.rotate(angle); else g.scale(facing, 1);
+    if (climbing) {
+      g.rotate(angle);
+      const nose = Math.round(10 - tuck * 8);
+      rect(-9 + stride, -2, nose + 10 - stride, 5, colors.y);
+      for (const side of [-1, 1]) {
+        rect(nose - 1, side * 2, 3, 1, colors.h);
+        rect(nose + 1, side * 3, 2, 1, colors.h);
+        rect(nose + 3, side * 4, 2, 2, colors.x);
+      }
+      tile(wallShell, -7, -6);
+      g.restore();
+      return;
+    }
+    g.scale(facing, 1);
     const head = Math.round(9 - tuck * 11);
     rect(-8 + stride, 3, 16 - Math.round(tuck * 7), 3, colors.x);
     rect(-7 + stride, 3, 14 - Math.round(tuck * 7), 2, colors.y);

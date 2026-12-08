@@ -80,6 +80,13 @@ function kitchenNoise(at, length, cutoff, gain) {
 }
 function kitchenEffect(kind) {
   if (!soundOn || !audioCtx) return;
+  const softCues = {tuck:[72,65], peek:[67,74], gripWarning:[79,76]};
+  if (softCues[kind]) {
+    const warning = kind === 'gripWarning';
+    softCues[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*(warning ? .105 : .044),
+      warning ? .075 : .06, 'triangle', warning ? .23 : .17));
+    return;
+  }
   const notes = {slime:[60,67], landing:[47,40], lettuce:[79,83,88]};
   notes[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*.052,
     .09, kind === 'landing' ? 'triangle' : 'square', kind === 'landing' ? .62 : .19));
