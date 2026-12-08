@@ -2,6 +2,10 @@
 
 Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt, two players share a keyboard and pass three mandatory human proficiency tests. Pick any test, take turns after wins and losses, and collect three gold trophies.
 
+## Play the Butter tuning build
+
+Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Hold Space as a pet approaches to see it break pursuit. This build uses the prototype art and audio, loads the same local player names, and saves progress separately from V12.
+
 ## Play the reference
 
 Open [prototypes/v12.html](prototypes/v12.html) in a desktop browser. V12 uses prototype graphics. Gameplay is silent. Short synthesized jingles play on transition screens when sound is enabled. The first desktop milestone introduces original pixel art, gameplay music and sound effects together in one playable Butter course. For a consistent browser save across sessions, run this from the repository root with Python 3:
