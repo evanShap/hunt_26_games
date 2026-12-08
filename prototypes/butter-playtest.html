@@ -181,7 +181,7 @@ for(let e of enemyState){
 e.turn -= dt;
 if(e.isRat){updateRat(e,dt,level);if(e.climbing){g.save();g.translate(e.x,e.y);g.rotate(path[e.climbing.dest][2]-7<e.y?-Math.PI/2:Math.PI/2);rat(0,0,false,e.phase);g.restore()}else rat(e.x,e.y,e.vx<0,e.phase)}else{if(e.turn<=0){e.turn=[1.6,1.0,.55][level]+Math.random()*.8;const angle = Math.random() * 2 * Math.PI;
 e.vx = Math.cos(angle) * petSpeed[level];
-e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}if(!hide&&!fall&&grace<=0&&Math.hypot(sx-e.x,sy-e.y)<[8,10,12][level])caughtByPet=true;}
+e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}if(!hide&&!fall&&grace<=0&&Math.hypot(sx-e.x,sy-e.y)<[8,10,11][level])caughtByPet=true;}
 if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);return;}
 kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();if(!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10){advance();kitchenEffect('lettuce')}}
 const rc=$('reactorCanvas'), rg=rc.getContext('2d');
@@ -203,7 +203,7 @@ const reactorLevels=[
   {centers:[30,95,175,245,330], gaps:[12,18,24,30], widths:[38,36,34,32]},
   {centers:[30,88,168,230,308], gaps:[34,40,46,52], widths:[30,28,26,24]},
   {centers:[45,108,170,238,310], gaps:[56,62,68,74], widths:[23,22,20,18]},
-  {centers:[55,122.5,185,252.5,335], gaps:[80,86,92,98], widths:[17,15,13,11]}
+  {centers:[55,122.5,185,252.5,335], gaps:[78,84,90,96], widths:[17.5,16,14,12]}
 ];
 function mixHue(list){
   const sum=[0,0,0];
