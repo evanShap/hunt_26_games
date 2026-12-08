@@ -32,7 +32,11 @@ Speed is base logical px/s, randomized by individual movement; rat support-climb
 
 ## 2. Council Invaders
 
-Left/right move; hold Space for repeated deactivation pulses. Three waves, 5/7/9 enemies in prototype; escalating one/two/three projectile spreads. Sneeds: five fingers; Snoods: three arms; Snads: seven mysterious appendages. Distinct legible sprites. A hit restarts current wave, handoff, preserve earlier waves. Prototype slows attacks after repeated losses. Design candidates, not yet implemented: friendly Council elder rescue pods (mysterious old men from space in traditional Jewish garb, dignified hats/beards/portraits) and a simulated Council Bot boss after the waves. Avoid shooting or harming the elders; pulse disables control. The arcade game is a simulation/test, not the actual rescue. Keep controls accessible to younger players. Gameplay art, enemy formations, boss/pods and song still need development and playtesting.
+Move with Left/Right and hold Space for deactivation pulses. Each of three levels has a Sneed wave, a Snood wave and a Snad wave. Bank every cleared wave. A hit hands the current wave to the other player; clearing the ninth awards the trophy. Levels field 5/7/9 aliens per formation and increase projectile spread. Attacks slow after repeated losses.
+
+The clue drawings establish the silhouettes: a tufted Sneed with round eyes and five raised fingers across two hands; a long-headed Snood with a round mouth and three curling arms; and a fuzzy, squat Snad over seven short appendages. Render them in an ink-and-paper palette.
+
+Each wave attempt has a 40% chance of a controlled Council elder in a pod above the formation. The elder wanders erratically and flashes a warning before firing three larger, faster bolts. A player pulse frees the elder, who departs safely. Clearing the alien formation completes the wave. The encounter is a Council Bot simulation. The gameplay track is *Pocket Kaiju*.
 
 ## 3. Chromatic Reactor
 
