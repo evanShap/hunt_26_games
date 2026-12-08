@@ -320,14 +320,11 @@ function drawReactor(now){
   rt('REACTOR TIMER',24,25); rt(phase==='aim'?Math.ceil(remaining)+' SEC':phase==='fire'?'FIRING':'LOCKED',616,25,remaining<=5&&phase==='aim'?'#ffb06d':'#9ce0b8',16,'right');
   rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/reactorFuseSeconds:0),8,remaining<=5?'#f7a45d':'#7ed295');
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
-  xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); rt('HUE '+Math.round(inputs[i]),x,151,'#e9e2c5',12,'center'); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
-  reactorArt.crystal(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
+  xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
+  reactorArt.crystal(320,210,hex(hsv(targetHue)),lit);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13);
   drawArcDomain();
   drawChargeMeter();
-  // markers
-  const centerPt={x:ARC_CX+Math.cos(TARGET_ANGLE)*ARC_R,y:ARC_CY+Math.sin(TARGET_ANGLE)*ARC_R};
-  rt('TARGET',centerPt.x,centerPt.y-40,'#dfe7f2',12,'center');
   if(lit){
     const out=currentOutput(), col=hex(hsv(targetHue));
     const endX=out.visible ? out.x : out.distance<0 ? 0 : rc.width;

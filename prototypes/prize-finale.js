@@ -50,65 +50,25 @@ const prizeFilm=(()=>{
       for(let k=-2;k<=2;k++)line([[x+k*6,-8],[x+k*13,26-Math.abs(k)*4]],'#78354c',3);
     }
   }
-  function curve(path,fill,stroke,weight=1){
-    const outline=new Path2D(path);
-    if(fill){p.fillStyle=fill;p.fill(outline);}
-    if(stroke){p.strokeStyle=stroke;p.lineWidth=weight;p.stroke(outline);}
+  const animals=new Image();
+  animals.src=new URL('ballroom-animals.png',document.currentScript.src).href;
+  const cycle=[0,1,2,3,2,1];
+  function animal(row,frame,left,top,w,h){
+    if(!animals.naturalWidth)return;
+    p.imageSmoothingEnabled=false;
+    p.drawImage(animals,128*frame,144*row,128,144,left,top,w,h);
   }
   function rat(x,y,dir,dark,t){
-    const fur=dark?'#503024':'#b7845a',light=dark?'#a47659':'#e4bf93';
-    const shadow=dark?'#30211e':'#836044',skin=dark?'#b78579':'#dca99a';
-    const step=Math.sin(t*Math.PI*2/1.44);
-    p.save();p.translate(x,y);p.scale(dir,1);p.lineCap='round';
-    const tail='M-6 -7 C-14 1 -23 1 -28 -4 S-32 -8 -35 '+(-5+step*2);
-    curve(tail,null,skin,1.2);
-    curve('M-6 -7 Q-12 -1 -19 -1',null,skin,2.2);
-    for(const k of [-1,1]){
-      p.save();p.translate(k*step*2.7, -.6-Math.max(0,k*step)*1.3);
-      oval(k*3,0,4,1.1,skin);p.restore();
-    }
-    p.rotate(step*.045);
-    const pelage=grad(-27,-4,[[0,light],[.29,fur],[.7,fur],[1,shadow]]);
-    curve('M-8 -5 C-13 -10 -8 -21 -4 -26 Q0 -31 4 -25 C7 -19 8 -11 5 -7 Q2 -2 -8 -5Z',pelage);
-    oval(-5,-8,4.7,5.4,fur);
-    for(let i=0;i<35;i++){
-      const h=(i*13%21),u=(i*19%11);
-      const fx=-5+u*.78-h*.1,fy=-24+h;
-      line([[fx,fy],[fx-.55,fy+1.25]],dark?'#79513d':'#d4aa81',.25);
-    }
-    curve('M1 -18 Q5 -12 9 -16 L12 -18',null,fur,2.7);
-    oval(11.8,-18,2,1,skin);
-    p.translate(0,step*.45);p.rotate(-step*.035);
-    oval(1,-31,2.7,3.8,shadow);
-    curve('M-6 -23 C-10 -30 -4 -35 2 -32 C6 -31 8 -27 13 -26 Q14 -24 9 -23 Q4 -21 0 -21Z',pelage);
-    oval(-4.7,-31.5,3.4,4,fur);oval(-4.8,-31.7,2.55,3.1,skin);
-    curve('M-6 -31 Q-4 -35 -3.5 -31',null,light,.55);
-    oval(4.7,-28.7,1.35,1.48,'#211a1b');oval(5,-29.1,.42,.42,'#fff4dd');
-    oval(12.9,-25.6,1.05,.85,skin);
-    for(let i=0;i<4;i++)curve('M9 -24 Q13 '+(-26+i)+' 18 '+(-28+i*2),null,'#e2c8af',.27);
-    curve('M-3 -33 L-4 -37 L-1 -35 L1 -39 L3 -35 L6 -36.5 L4 -32.5Z','#c49249','#ffe8a5',.45);
-    oval(1,-35.4,.85,1.15,dark?'#99e1da':'#e58ba7');
+    const beat=t*Math.PI*2/1.44;
+    p.save();p.translate(x,y-.65*Math.cos(beat));p.scale(dir,1);
+    p.rotate(.035*Math.sin(beat));
+    animal(dark?3:0,cycle[Math.floor(t/.24)%cycle.length],-29,-44,43,48.375);
     p.restore();
   }
-  function bird(x,y,tilt,color,t){
-    const flap=Math.sin(t*9+.65*Math.sin(t*3)),blue=color==='#69bcea';
-    p.save();p.translate(x,y);p.rotate(tilt+flap*.05);
-    const flight=blue?'#385f89':'#696f82';
-    function wing(lift,far){
-      p.save();p.translate(-1,-1);p.transform(1,0,0,lift,0,0);
-      curve('M3 1 Q-1 -8 -5 -10 L-18 -16 Q-17 -12 -12 -8 Q-8 -2 -3 1Z',far?flight:color);
-      for(let i=0;i<5;i++)curve('M-3 -4 Q-7 -7 '+(-17+i*1.65)+' '+(-15+i*1.55),null,flight,.6);
-      p.restore();
-    }
-    wing(.38+.55*flap,true);
-    curve('M-2 -1 Q-11 1 -22 6 Q-18 7 -4 3Z',flight);
-    oval(-.5,.45,6.8,3.6,color);
-    wing(.28+.87*flap,false);
-    oval(4.8,-1.9,3.8,4.3,'#e8e7db');
-    for(let i=0;i<3;i++)curve('M1 '+(-3-i*.8)+' q1 .5 2.3 -.7',null,flight,.48);
-    oval(6,-3,.83,.87,'#22222d');oval(6.2,-3.25,.22,.22,'white');
-    curve('M7.7 -2.8 Q11 -2.5 8 1 Q8 -.6 7.4 -.8Z','#d1a269');
-    oval(5,.15,1.1,.85,blue?'#695cac':'#9a94af');p.restore();
+  function bird(x,y,tilt,silver,t){
+    p.save();p.translate(x,y);p.rotate(tilt);
+    animal(silver?4:1,cycle[Math.floor(t*8)%cycle.length],-20,-16,28,31.5);
+    p.restore();
   }
   function trophy(t){
     const gold=grad(63,157,[[0,'#fff3a9'],[.24,'#f8c65f'],[.57,'#ce812e'],[.74,'#ffe084'],[1,'#bc722e']]);
@@ -137,26 +97,9 @@ const prizeFilm=(()=>{
     glint(373,73,2+2*(1+Math.sin(t*2.6)),'#fff8cf');
   }
   function snail(x,y,t){
-    const wave=Math.sin(t*4.2);
-    p.save();p.translate(x,y);p.scale(1.68,1.68);
-    oval(-1,3.1,9.5,1.55,'#a77642');
-    const skin=grad(-3,4,[[0,'#bbb879'],[.6,'#c9bb82'],[1,'#877548']]);
-    curve('M-11 3 Q-6 1 -4 -1 L3 -1 Q6 1 7 -2 Q9 -4 10 -2 Q11 0 9 2 Q6 4 1 3.7Z',skin);
-    for(let i=0;i<15;i++)oval(-7+i,3+.28*Math.sin(i*.85-t*5),.55,.28,'#e1cf9b');
-    const shell=p.createRadialGradient(-3,-6,.3,-2,-3,5.7);
-    [[0,'#efd2a1'],[.38,'#ce9864'],[.7,'#ae7548'],[1,'#664532']].forEach(([n,c])=>shell.addColorStop(n,c));
-    oval(-2,-3,5.9,5.5,shell);
-    const spiral=[];
-    for(let i=0;i<=65;i++){
-      const angle=i*.175,r=.22+i*.081;
-      spiral.push([-2+Math.cos(angle)*r,-3+Math.sin(angle)*r*.93]);
-    }
-    line(spiral,'#895b3d',.53);
-    for(let i=0;i<2;i++){
-      const ex=7+i*4+Math.sin(t*2+i)*.55,ey=-6+i+wave*.35;
-      curve('M8 -1 Q'+ex+' -3 '+ex+' '+ey,null,'#928a5d',.6);
-      oval(ex,ey,.53,.53,'#383533');
-    }
+    p.save();p.translate(x,y);
+    p.scale(1+.025*Math.sin(t*2.7),1);
+    animal(2,cycle[Math.floor(t*3)%cycle.length],-22,-22,45,50.625);
     p.restore();
   }
   function render(t){
@@ -166,7 +109,7 @@ const prizeFilm=(()=>{
     p.save();p.scale(3,3);p.clearRect(0,0,width,height);p.translate(width/2,height/2);p.scale(zoom,zoom);p.translate(-cx,-cy);
     room();
     const orbit=t*2*Math.PI/4.32;
-    const stride=Math.cos(orbit),side=Math.tanh(stride*4)*.83+(stride<0?-.17:.17);
+    const stride=Math.cos(orbit),side=(stride<0?-1:1)*(.83+.17*Math.abs(stride));
     const dx=12*stride,dy=3.6*Math.sin(orbit);
     const first=()=>rat(151-dx,166-dy,side,false,t);
     const second=()=>rat(151+dx,166+dy,-side,true,t+.72);
@@ -184,7 +127,7 @@ const prizeFilm=(()=>{
     for(let i=0;i<3;i++){
       const f=(t-4.3-i*.52)/7.6;
       if(f<0||f>1)continue;
-      bird(47+410*f,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i===0?'#69bcea':'#c8cad2',t+i*.7);
+      bird(47+410*f,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i>0,t+i*.7);
     }
     for(let i=0;i<30;i++){
       const x=(i*79+11)%575,y=40+(i*43)%107;
