@@ -8,6 +8,7 @@ body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 @media(max-height:650px){body:has(#c:not([hidden]))>h1{display:none}#c{width:min(768px,100%,calc((100vh - 104px)*1.06667))}body:has(#c:not([hidden])) button{margin:2px;padding:5px}}
 @media(max-height:650px){#c{width:min(768px,100%,calc((100vh - 142px)*1.06667))}}
 </style></head><body><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><svg viewBox="0 0 320 220" aria-label="Gold trophy with Congratulations sisters engraved on its base" role="img"><g fill="#ffe28b"><path class="spark" d="M35 30l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z"/><path class="spark" d="M280 65l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><path class="spark" d="M245 12l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></g><path d="M84 35H45V69Q45 108 103 112M236 35H275V69Q275 108 217 112" fill="none" stroke="#8d4d1b" stroke-width="22"/><path d="M84 35H45V69Q45 108 103 112M236 35H275V69Q275 108 217 112" fill="none" stroke="#f8b844" stroke-width="13"/><path d="M78 17H242V60Q242 120 176 132V151H208V166H112V151H144V132Q78 120 78 60Z" fill="#e69a27" stroke="#783d1c" stroke-width="5"/><path d="M88 24H226V58Q226 109 160 124Q98 113 88 65Z" fill="#ffd56c"/><path d="M105 30H121V76L105 65Z" fill="#fff0a2"/><path d="M160 46l10 23 25 2-19 16 6 25-22-14-22 14 6-25-19-16 25-2Z" fill="#ed9b29"/><rect x="50" y="163" width="220" height="47" rx="3" fill="#693c23" stroke="#e6a83e" stroke-width="5"/><rect x="61" y="172" width="198" height="29" fill="#f9cf70"/><text x="160" y="184" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="12" fill="#5b321d">CONGRATULATIONS</text><text x="160" y="197" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="13" fill="#5b321d">SISTERS!</text></svg></div><h2 id="handoffText" class="fighttype"></h2><button id="continueTurn">GO!</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">LOCK GUESS / FIRE</button><button id="hint">HINT</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div><p><small>Butter art and sound playtest · keyboard + mouse</small></p>
+<script src="reactor-art.js"></script>
 <script src="invaders.js"></script>
 <script src="kitchen.js"></script>
 <script src="kitchen-audio.js"></script>
@@ -113,8 +114,6 @@ function hsv(h,s=.68,v=.94){h=wrapHue(h); let c=v*s,x=c*(1-Math.abs((h/60)%2-1))
 function hex(arr){return '#'+arr.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
 function rr(x,y,w,h,col){rg.fillStyle=col;rg.fillRect(x,y,w,h)}
 function rt(t,x,y,col='#e9e2c5',size=14,align='left'){rg.fillStyle=col;rg.font=`bold ${size}px monospace`;rg.textAlign=align;rg.fillText(t,x,y)}
-function gem(x,y,color,lit=true){rg.save();rg.translate(x,y);rg.beginPath();rg.moveTo(-18,-22);rg.lineTo(18,-22);rg.lineTo(30,-5);rg.lineTo(0,31);rg.lineTo(-30,-5);rg.closePath();rg.fillStyle=lit?color:'#263044';rg.fill();rg.lineWidth=2;rg.strokeStyle=lit?'#a8c0d9':'#5c6d86';rg.stroke();rg.beginPath();rg.moveTo(-18,-22);rg.lineTo(-11,-5);rg.lineTo(0,31);rg.lineTo(11,-5);rg.lineTo(18,-22);rg.moveTo(-30,-5);rg.lineTo(30,-5);rg.strokeStyle=lit?'#cbd4df88':'#576681';rg.stroke();rg.restore()}
-function beam(x,y,xx,yy,color,frac=1){if(frac<=0)return;rg.save();rg.lineCap='round';rg.beginPath();rg.moveTo(x,y);rg.lineTo(x+(xx-x)*frac,y+(yy-y)*frac);rg.strokeStyle=color;rg.lineWidth=7;rg.globalAlpha=.28;rg.stroke();rg.globalAlpha=1;rg.lineWidth=2.5;rg.stroke();rg.restore()}
 function makeInputs(round){
   const base=[0,35,60,90,120,180,220,260,300,330][Math.floor(Math.random()*10)];
   if(round===0) return [base, wrapHue(base+60)];
@@ -184,18 +183,18 @@ function drawReactor(now){
   let remaining=Math.max(0,(deadline-now)/1000); if(phase==='aim'&&remaining<=0) fireReactor();
   let t=phase==='aim'?0:(now-fireAt)/1000; if(phase==='fire'&&t>=1.65) revealResult();
   const lit=phase!=='aim'&&t>=.75, hit=phase==='result'||(phase==='fire'&&t>=1.45);
-  rr(0,0,640,560,'#111b30'); rr(8,8,624,544,'#1d2a40');
+  reactorArt.background(now);
   rt('REACTOR TIMER',24,25); rt(phase==='aim'?Math.ceil(remaining)+' SEC':phase==='fire'?'FIRING':'LOCKED',616,25,remaining<=5&&phase==='aim'?'#ffb06d':'#9ce0b8',16,'right');
   rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/times[roundIndex]:0),8,remaining<=5?'#f7a45d':'#7ed295');
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
-  xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); gem(x,104,col); rt('HUE '+Math.round(inputs[i]),x,151,'#e9e2c5',12,'center'); if(t>0){ beam(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); beam(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
-  gem(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
+  xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); rt('HUE '+Math.round(inputs[i]),x,151,'#e9e2c5',12,'center'); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
+  reactorArt.crystal(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13); rt('WEDGE ±'+radii[roundIndex]+'°',616,252,'#a6b9d0',13,'right');
   drawArcDomain();
   // markers
   const centerPt={x:ARC_CX+Math.cos(TARGET_ANGLE)*ARC_R,y:ARC_CY+Math.sin(TARGET_ANGLE)*ARC_R};
   rt('TARGET',centerPt.x,centerPt.y-40,'#dfe7f2',12,'center');
-  if(lit){ const out=currentOutput(), col=hex(hsv(targetHue)); beam(320,241,out.x,out.y,col,Math.max(0,Math.min(1,(t-.75)/.7))); if(hit){ rg.beginPath(); rg.arc(out.x,out.y,7,0,Math.PI*2); rg.fillStyle=col; rg.fill(); rg.strokeStyle='#fff'; rg.lineWidth=2; rg.stroke(); }}
+  if(lit){ const out=currentOutput(), col=hex(hsv(targetHue)); reactorArt.laser(320,241,out.x,out.y,col,Math.max(0,Math.min(1,(t-.75)/.7))); if(hit){ reactorArt.impact(out.x,out.y,t-1.45,col); }}
   rt('DRAG ARC • OR USE ↶ ↷ / ARROWS',320,530,'#b9cbe6',12,'center');
 }
 $('spinLeft').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation-10); };
