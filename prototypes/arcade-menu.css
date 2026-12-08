@@ -34,3 +34,21 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 #handoff[data-scene=prize] #handoffText{margin:10px auto 4px;font-size:clamp(17px,3vw,32px)}
 #handoff[data-scene=prize] #continueTurn{font-size:18px;padding:8px 22px;margin:8px auto 0}
 @media(max-height:720px){#handoff[data-scene=prize] .stage{width:min(96vw,calc((100vh - 145px)*1.7778))}}
+
+#resultBackdrop{display:none}
+#handoff:is([data-scene=win],[data-scene=loss]){isolation:isolate;background:#121220}
+#handoff:is([data-scene=win],[data-scene=loss]) #resultBackdrop{
+  display:block;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;
+  border:0;z-index:-1;image-rendering:pixelated;opacity:.55
+}
+#handoff[data-game=butter]{--game-ink:#182c2c;--game-rim:#a5d6a2;--game-band:#80573e}
+#handoff[data-game=invaders]{--game-ink:#141d39;--game-rim:#9cdbe5;--game-band:#314d78}
+#handoff[data-game=reactor]{--game-ink:#25183d;--game-rim:#e4aaff;--game-band:#674085}
+#handoff:is([data-scene=win],[data-scene=loss]) .stage{
+  background:var(--game-ink);border-color:var(--game-rim);box-shadow:0 0 0 5px #131422,8px 10px var(--game-band);
+}
+#handoff:is([data-scene=win],[data-scene=loss]) #turnPoster canvas{width:min(210px,40vw);border-color:var(--game-rim)}
+#handoff:is([data-scene=win],[data-scene=loss]) #handoffDetail{color:var(--game-rim)}
+#handoff[data-scene=win] #handoffTitle{color:#ffdf93}
+#handoff[data-scene=loss] #handoffTitle{color:#ffa499}
+@media(max-height:600px){#handoff:is([data-scene=win],[data-scene=loss]) #turnPoster canvas{width:120px}}

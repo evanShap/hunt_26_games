@@ -34,6 +34,18 @@ const kitchenScores = [
 ];
 const scoreByName = Object.fromEntries(kitchenScores.map(score => [score.name, score]));
 const sceneScores = {
+  win: {
+    name:'Brass Knuckles', bpm:146, roots:[43,46,48,50], voice:'sawtooth',
+    hook:[[0,12],[3,12],[6,19],[10,15],[14,22]],answer:[[0,19],[4,22],[7,19],[11,24],[14,22]],
+    bass:[[0,0],[2,0],[5,12],[8,7],[10,0],[14,10]],kick:[0,3,8,10,14],snare:[4,12,15],
+    hats:[2,6,9,13,14],chords:[0,7,12],chord:[0,7],swing:.04
+  },
+  loss: {
+    name:'Rust and Static', bpm:104, roots:[43,42,39,38], voice:'square',
+    hook:[[0,12],[6,10],[10,7],[15,6]],answer:[[1,12],[7,6],[10,5],[14,0]],
+    bass:[[0,0],[3,0],[6,6],[9,0],[13,7]],kick:[0,3,10],snare:[8,13,15],
+    hats:[2,5,9,12,14],chords:[0,11],chord:[0,6],swing:.16
+  },
   menu: {
     name:'Council Challenger', bpm:142, roots:[40,40,43,38], voice:'sawtooth',
     hook:[[0,12],[3,12],[6,19],[10,15],[14,13]],answer:[[0,19],[2,18],[6,15],[9,12],[14,7]],
@@ -116,14 +128,6 @@ function kitchenEffect(kind) {
 
 // One-shot fanfares. Each note is [sixteenth, pitch, length in sixteenths].
 const arcadeStings = {
-  loss: {
-    bpm:144, lead:[[0,67,1],[2,63,1],[4,60,2],[7,55,3]],
-    bass:[[0,43,2],[4,39,2],[7,36,4]], kick:[0,4,7], snare:[2,3,6]
-  },
-  win: {
-    bpm:144, lead:[[0,55,1],[2,58,1],[4,62,2],[7,67,3]],
-    bass:[[0,31,2],[4,34,2],[7,43,4]], kick:[0,4,7], snare:[2,3,6]
-  },
   trophy: {
     bpm:144, lead:[[0,72,2],[3,76,1],[4,79,2],[7,83,1],[8,84,3],[12,79,1],[14,88,5]],
     bass:[[0,48,3],[4,52,3],[8,53,3],[12,55,2],[14,48,5]], kick:[0,4,8,14], snare:[3,7,11,12,13]

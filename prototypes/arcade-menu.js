@@ -57,3 +57,18 @@ function drawCouncilBot(){
   ];
   rows.forEach((row,y)=>[...row].forEach((p,x)=>{if(palette[p]){ctx.fillStyle=palette[p];ctx.fillRect(x,y,1,1);}}));
 }
+
+// Keep the action visible around the handoff panel, with the HUD cropped away.
+function paintResultBackdrop(game){
+  let image=document.getElementById('resultBackdrop');
+  if(!image){
+    image=document.createElement('canvas');
+    image.id='resultBackdrop';image.setAttribute('aria-hidden','true');
+    $('handoff').prepend(image);
+  }
+  const source=game==='reactor'?rc:c;
+  const top=game==='reactor'?45:64;
+  const bottom=game==='reactor'?505:426;
+  image.width=source.width;image.height=bottom-top;
+  image.getContext('2d').drawImage(source,0,top,image.width,image.height,0,0,image.width,image.height);
+}
