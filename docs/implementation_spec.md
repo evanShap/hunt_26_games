@@ -40,9 +40,9 @@ Each wave attempt has a 40% chance of a controlled Council elder in a pod above 
 
 ## 3. Chromatic Reactor
 
-Mix two crystal lights on the first two sublevels and three on the last two. Add their RGB channels without clipping and display the resulting hue at the common saturation and brightness. Spin a 120° hue window on a shallow 44° arc. The target half-width shrinks from 20° to 16°, 13° and 10° of hue. Use the same mapping for the displayed wedge, grading and laser impact. Indicate an off-scale result at the appropriate edge.
+Mix two crystal lights on the first two sublevels and three on the last two. Add their RGB channels without clipping and display the resulting hue at the common saturation and brightness. Spin a 120° hue window on a shallow 44° arc. The starting target half-widths are 20°, 16°, 13° and 10° of hue. Each filled crystal narrows the next target by 10% of that starting width, rounded to whole degrees. Use the same mapping for the displayed wedge, grading and laser impact. Indicate an off-scale result at the appropriate edge.
 
-Begin each sublevel with four empty crystals. A correct mix fills one, a miss drains one, and a miss ending at zero loses the sublevel. Four filled crystals bank the sublevel. Continue ordinary guesses with the same player; hand off after a loss or clear. Cycle through five distinct recipes per difficulty, including after losses. Save charge and the next recipe with each result. Timers are 45/38/32/26 seconds, beginning at GO or the next mix. Permit early firing with the lock button.
+Begin each sublevel with four empty crystals. A correct mix fills one, a miss drains one, and a miss ending at zero loses the sublevel. Four filled crystals bank the sublevel. Continue ordinary guesses with the same player. On a miss ending at zero, name the next player on the Reactor screen and restart there. Use the win handoff for a clear. Play distinct firing, charge and drain cues. Cycle through five distinct recipes per difficulty, including after losses. Save charge and the next recipe with each result. Timers are 45/38/32/26 seconds, beginning at GO or the next mix. Permit early firing with the lock button.
 
 ## Desktop implementation approach
 

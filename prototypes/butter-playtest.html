@@ -107,7 +107,7 @@ const times=[45,38,32,26], radii=[20,16,13,10];
 const ARC_CX=320, ARC_CY=1060, ARC_R=720, ARC_W=32;
 const HUE_WINDOW=120, ARC_SPAN=44*Math.PI/180, TARGET_ANGLE=-Math.PI/2;
 const ARC_START=TARGET_ANGLE-ARC_SPAN/2, ARC_END=TARGET_ANGLE+ARC_SPAN/2;
-let charge=0, sublevelLost=false;
+let charge=0, sublevelLost=false, wedgeRadius=20;
 let phase='idle',deadline=0,fireAt=0,roundIndex=0,passed=false,drag=false;
 let inputs=[],targetHue=0,rotation=0,lastPointerAngle=0;
 function wrapHue(h){return ((h%360)+360)%360}
@@ -145,6 +145,8 @@ function initReactor(){
   inputs=recipes[roundIndex][progress.reactorRecipe[roundIndex]];
   targetHue=mixHue(inputs);
   charge=progress.reactorCharge||0;
+  // Keep the aiming and result frames of this shot on the same boundary.
+  wedgeRadius=Math.round(radii[roundIndex]*(1-charge*.1));
   sublevelLost=false;drag=false;
   rotation=Math.random()*360;
   passed=false; phase='aim'; deadline=performance.now()+times[roundIndex]*1000;
@@ -158,18 +160,32 @@ rc.onpointermove=e=>{ if(!drag||phase!=='aim') return; const a=pointerToAngle(e)
 rc.onpointerup=e=>{ drag=false; };
 rc.onpointercancel=e=>{ drag=false; };
 rc.onkeydown=e=>{ if(phase!=='aim') return; if(e.key==='ArrowLeft'){ rotation=wrapHue(rotation+5); e.preventDefault(); } if(e.key==='ArrowRight'){ rotation=wrapHue(rotation-5); e.preventDefault(); } };
-function fireReactor(){ if(mode!=='reactor'||phase!=='aim') return; phase='fire'; fireAt=performance.now(); drag=false; $('submit').disabled=$('hint').disabled=true; $('feedback').textContent='LASERS FIRING — guess locked.'; }
+function reactorSound(cue){
+  if(!soundOn||!audioCtx)return;
+  const at=audioCtx.currentTime;
+  if(cue==='fire'){
+    tone(72,at,.075,'square',.16);
+    tone(84,at+.075,.12,'triangle',.4);
+    tone(79,at+.75,.15,'square',.14);
+  }else if(cue==='charge'){
+    [72,79,84].forEach((pitch,i)=>tone(pitch,at+i*.065,.16,'triangle',.52));
+  }else{
+    [61,54,45].forEach((pitch,i)=>tone(pitch,at+i*.055,.12,'triangle',.47));
+  }
+}
+function fireReactor(){ if(mode!=='reactor'||phase!=='aim') return; phase='fire'; reactorSound('fire'); fireAt=performance.now(); drag=false; $('submit').disabled=$('hint').disabled=true; $('feedback').textContent='LASERS FIRING — guess locked.'; }
 function revealResult(){
   if(phase!=='fire')return;
   phase='result';
-  passed=Math.abs(currentOutput().distance)<=radii[roundIndex];
+  passed=Math.abs(currentOutput().distance)<=wedgeRadius;
+  reactorSound(passed?'charge':'drain');
   charge=Math.max(0,charge+(passed?1:-1));
   sublevelLost=!passed && charge===0;
   progress.reactorRecipe[roundIndex]=(progress.reactorRecipe[roundIndex]+1)%recipes[roundIndex].length;
   if(charge===4)progress.reactor=roundIndex+1;
   progress.reactorCharge=charge===4?0:charge;
   save();
-  const message=passed?'Crystal charged.':sublevelLost?'No charge left. Next player retries this level.':'Crystal drained.';
+  const message=passed?'Crystal charged.':sublevelLost?'No charge left. '+names[1-player]+' retries this level.':'Crystal drained.';
   $('feedback').textContent=message+' '+charge+' / 4';
   $('reactorNext').textContent=charge===4?'LEVEL COMPLETE':sublevelLost?'RETRY LEVEL':'NEXT MIX';
   $('reactorNext').hidden=false;
@@ -198,7 +214,7 @@ function drawArcDomain(){
   rg.strokeStyle='#8e9bb1'; rg.lineWidth=2;
   rg.beginPath(); rg.arc(ARC_CX,ARC_CY,ARC_R+ARC_W/2,ARC_START,ARC_END); rg.stroke();
   rg.beginPath(); rg.arc(ARC_CX,ARC_CY,ARC_R-ARC_W/2,ARC_START,ARC_END); rg.stroke();
-  const half=radii[roundIndex]*ARC_SPAN/HUE_WINDOW;
+  const half=wedgeRadius*ARC_SPAN/HUE_WINDOW;
   rg.beginPath();
   rg.arc(ARC_CX,ARC_CY,ARC_R+ARC_W/2+4,TARGET_ANGLE-half,TARGET_ANGLE+half);
   rg.arc(ARC_CX,ARC_CY,ARC_R-ARC_W/2-4,TARGET_ANGLE+half,TARGET_ANGLE-half,true);
@@ -218,7 +234,7 @@ function drawReactor(now){
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
   xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); rt('HUE '+Math.round(inputs[i]),x,151,'#e9e2c5',12,'center'); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
-  rt('SPIN THE ARC',24,252,'#a6b9d0',13); rt('WEDGE ±'+radii[roundIndex]+'°',616,252,'#a6b9d0',13,'right');
+  rt('SPIN THE ARC',24,252,'#a6b9d0',13); rt('WEDGE ±'+wedgeRadius+'°',616,252,'#a6b9d0',13,'right');
   drawArcDomain();
   drawChargeMeter();
   // markers
@@ -239,8 +255,10 @@ $('hint').onclick=()=>{ $('feedback').textContent='Add the crystal lights. Rotat
 $('reactorNext').onclick=()=>{
   if(phase!=='result'||transition)return;
   if(charge===4){swap();if(progress.reactor>=4)showTrophy();else showTurn('win',initReactor);}
-  else if(sublevelLost)loseRound();
-  else initReactor();
+  else {
+    if(sublevelLost)swap();
+    initReactor();
+  }
 };
 let audioCtx=null,audioBus=null,audioTimer=null,voices=[],soundOn=true,currentTheme=null;
 const themes={start:{bpm:148,mel:[72,76,79,-1,81,79,76,74,72,-1,67,69,71,74,76,-1],bass:[48,48,55,55,45,45,50,55]},loss:{bpm:108,mel:[76,75,74,-1,69,72,71,-1,67,69,71,72,74,-1,71,-1],bass:[45,45,44,44,43,43,47,47]},win:{bpm:156,mel:[72,76,79,83,81,79,76,-1,74,77,81,84,83,81,79,-1],bass:[48,55,48,55,50,57,55,55]},trophy:{bpm:132,mel:[67,72,76,79,81,79,76,74,72,76,79,84,83,79,76,72,74,77,81,86,84,81,77,74,76,79,83,88,86,83,79,84],bass:[48,55,45,52,41,48,43,50,50,57,43,50,48,55,48,55]}};
