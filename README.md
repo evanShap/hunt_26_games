@@ -4,7 +4,7 @@ Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt
 
 ## Play the reference
 
-Open [prototypes/v12.html](prototypes/v12.html) in a desktop browser. It includes all three games, animated handoffs, synthesized transition jingles and local progress. For a consistent browser save across sessions, run this from the repository root with Python 3:
+Open [prototypes/v12.html](prototypes/v12.html) in a desktop browser. V12 uses prototype graphics. Gameplay is silent. Short synthesized jingles play on transition screens when sound is enabled. The first desktop milestone introduces original pixel art, gameplay music and sound effects together in one playable Butter course. For a consistent browser save across sessions, run this from the repository root with Python 3:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory prototypes
@@ -17,6 +17,16 @@ Open [the arcade](http://127.0.0.1:8000/v12.html). Return using the same browser
 | Butter’s Great Escape | Reach the lettuce. Walk with Left/Right, enter slime with Up/Down, steer with the arrows and hold Space to shelter in your shell. |
 | Council Invaders | Move with Left/Right and hold Space to send deactivation pulses. Clear three waves. |
 | Chromatic Reactor | Predict the crystal mix. Drag the color arc or use the rotation buttons, then lock your guess before time runs out. |
+
+## Local player names
+
+To personalize turns on your computer, create `prototypes/settings.local.js` alongside the HTML. This optional file is ignored by Git. The first name gets the opening turn. Without the file, the game uses Player 1 and Player 2.
+
+```js
+window.huntSettings = { playerNames: ["First player", "Second player"] };
+```
+
+Reload the page after editing. Player labels are independent of saved course progress.
 
 ## Proposed architecture
 
