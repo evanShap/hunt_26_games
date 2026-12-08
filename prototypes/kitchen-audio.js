@@ -113,3 +113,30 @@ function kitchenEffect(kind) {
   notes[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*.052,
     .09, kind === 'landing' ? 'triangle' : 'square', kind === 'landing' ? .62 : .19));
 }
+
+// One-shot fanfares. Each note is [sixteenth, pitch, length in sixteenths].
+const arcadeStings = {
+  loss: {
+    bpm:144, lead:[[0,67,1],[2,63,1],[4,60,2],[7,55,3]],
+    bass:[[0,43,2],[4,39,2],[7,36,4]], kick:[0,4,7], snare:[2,3,6]
+  },
+  win: {
+    bpm:152, lead:[[0,67,1],[2,72,1],[3,74,1],[4,79,2],[7,76,1],[8,84,4]],
+    bass:[[0,43,2],[4,48,2],[7,55,1],[8,48,4]], kick:[0,4,8], snare:[2,6,7]
+  },
+  trophy: {
+    bpm:144, lead:[[0,72,2],[3,76,1],[4,79,2],[7,83,1],[8,84,3],[12,79,1],[14,88,5]],
+    bass:[[0,48,3],[4,52,3],[8,53,3],[12,55,2],[14,48,5]], kick:[0,4,8,14], snare:[3,7,11,12,13]
+  },
+  prize: {
+    bpm:148, lead:[[0,64,1],[2,67,1],[4,72,3],[8,69,1],[10,74,1],[12,77,3],[16,79,1],[18,81,1],[20,83,2],[23,86,1],[24,84,7]],
+    bass:[[0,48,4],[4,52,3],[8,50,4],[12,53,3],[16,55,3],[20,43,3],[24,48,7]], kick:[0,4,8,12,16,20,24], snare:[3,7,11,15,18,21,22,23]
+  }
+};
+function playArcadeSting(cue){
+  const start=audioCtx.currentTime+.02, step=60/cue.bpm/4;
+  for(const [beat,pitch,length] of cue.lead)tone(pitch,start+beat*step,length*step,'square',.17);
+  for(const [beat,pitch,length] of cue.bass)tone(pitch,start+beat*step,length*step,'triangle',.64);
+  for(const beat of cue.kick)tone(33,start+beat*step,.11,'sine',.85);
+  for(const beat of cue.snare)kitchenNoise(start+beat*step,.09,1400,.34);
+}

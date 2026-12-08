@@ -35,17 +35,17 @@ function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level
 function initCurrent(retry=false){if(mode==='butter')initButter();if(mode==='invaders')initInvaders();if(mode==='reactor')initReactor(retry)}
 function advance(){progress[mode]++;save();swap();if(progress[mode]>=limits[mode])showTrophy();else showTurn('win',()=>initCurrent());}
 function loseRound(retry=false){swap();showTurn('loss',()=>initCurrent(retry));}
-function showTurn(kind,go){keys={};
+function showTurn(kind,go){keys={};$('handoff').dataset.scene=kind;
 $('turnPoster').hidden=kind!=='start';
 if(kind==='start')$('turnPoster').replaceChildren(posterFor(mode));
-transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent="Next is "+names[player]+"'s turn!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
+transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent=kind==='start'?"Next is "+names[player]+"'s turn!":names[player]+", you’re up!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
   ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+' · Pulse the pod to free the elder'
   : titles[mode].toUpperCase();$('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
-function showTrophy(prize=false){keys={};$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'ALL THREE TESTS PASSED' : titles[mode].toUpperCase()+' • COMPLETE';
+function showTrophy(prize=false){keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'ALL THREE TESTS PASSED' : titles[mode].toUpperCase()+' • COMPLETE';
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
   $('handoffText').textContent=window.huntSettings?.prizeClue || 'Congratulations sisters!';
-}$('trophyArt').hidden=false;const art=$('trophyArt');art.style.animation='none';void art.offsetWidth;art.style.animation='';$('continueTurn').textContent='RETURN TO MENU';$('handoff').hidden=false;$('continueTurn').focus();playMusic('trophy');}
+}$('trophyArt').hidden=false;const art=$('trophyArt');art.style.animation='none';void art.offsetWidth;art.style.animation='';$('continueTurn').textContent='RETURN TO MENU';$('handoff').hidden=false;$('continueTurn').focus();playMusic(prize?'prize':'trophy');}
 $('continueTurn').onclick=()=>{const go=transition?.go;transition=null;keys={};$('handoff').hidden=true;stopTransition();if(go)go();if(mode&&!transition)playMusic(mode);};
 $('back').onclick=menu;$('reset').onclick=()=>{if(confirm('Reset progress for all three games?')){progress={butter:0,invaders:0,reactor:0};save();menu()}};addEventListener('keydown',e=>{if(!mode||mode==='reactor'||transition||e.target.tagName==='SELECT')return;
 if(mode==='butter' && butterCaught)return;
@@ -318,7 +318,6 @@ $('reactorNext').onclick=()=>{
   }
 };
 let audioCtx=null,audioBus=null,audioTimer=null,voices=[],soundOn=true,currentTheme=null;
-const themes={start:{bpm:148,mel:[72,76,79,-1,81,79,76,74,72,-1,67,69,71,74,76,-1],bass:[48,48,55,55,45,45,50,55]},loss:{bpm:108,mel:[76,75,74,-1,69,72,71,-1,67,69,71,72,74,-1,71,-1],bass:[45,45,44,44,43,43,47,47]},win:{bpm:156,mel:[72,76,79,83,81,79,76,-1,74,77,81,84,83,81,79,-1],bass:[48,55,48,55,50,57,55,55]},trophy:{bpm:132,mel:[67,72,76,79,81,79,76,74,72,76,79,84,83,79,76,72,74,77,81,86,84,81,77,74,76,79,83,88,86,83,79,84],bass:[48,55,45,52,41,48,43,50,50,57,43,50,48,55,48,55]}};
 function updateAudioHint() {
   $('audioHint').hidden = !soundOn || !audioCtx || audioCtx.state === 'running';
 }
@@ -340,12 +339,19 @@ function tone(m,t,d,type,vol){if(m<0||!audioCtx)return;const o=audioCtx.createOs
 function stopTransition(){if(audioTimer!==null){clearInterval(audioTimer);audioTimer=null;}for(const o of voices){try{o.stop()}catch{}}voices=[];currentTheme=null;}
 function playMusic(kind){stopTransition();currentTheme=kind;if(!soundOn)return;
 unlockAudio();if(!audioCtx)return;
-const score = sceneScores[kind], q = themes[kind];
-const step = score ? 60/score.bpm/4 : 60/q.bpm/2;let i=0,next=audioCtx.currentTime+.035;function schedule(){if(!soundOn||!audioCtx)return;if(next<audioCtx.currentTime)next=audioCtx.currentTime;while(next<audioCtx.currentTime+.12){if(score){playScoreBeat(score,i,next,step);}else{let k=i%q.mel.length;tone(q.mel[k],next,step*.86,'square',.22);if(i%2===0)tone(q.bass[Math.floor(i/2)%q.bass.length],next,step*1.75,'triangle',.65);if(i%4===2)tone(42,next,.055,'triangle',.16);}i++;next+=step;}}schedule();audioTimer=setInterval(schedule,45);}
+if(arcadeStings[kind]){playArcadeSting(arcadeStings[kind]);return;}
+const score=sceneScores[kind], step=60/score.bpm/4;
+let i=0,next=audioCtx.currentTime+.035;
+function schedule(){
+  if(!soundOn||!audioCtx)return;
+  next=Math.max(next,audioCtx.currentTime);
+  while(next<audioCtx.currentTime+.12){playScoreBeat(score,i++,next,step);next+=step;}
+}
+schedule();audioTimer=setInterval(schedule,45);}
 $('volume').oninput=()=>{if(audioBus)audioBus.gain.setTargetAtTime(Number($('volume').value)*.0025,audioCtx.currentTime,.015);};
 $('soundToggle').onclick=()=>{soundOn=!soundOn;$('soundToggle').textContent=soundOn?'SOUND ON':'SOUND OFF';$('soundToggle').setAttribute('aria-pressed',String(soundOn));const k=currentTheme;stopTransition();if(soundOn&&k)playMusic(k);else currentTheme=k;updateAudioHint();};function unlockSceneMusic(){
   unlockAudio();
-  if(soundOn && audioCtx && currentTheme && audioTimer===null) playMusic(currentTheme);
+  if(soundOn && audioCtx && currentTheme && !arcadeStings[currentTheme] && audioTimer===null) playMusic(currentTheme);
 }
 document.addEventListener('click',unlockSceneMusic,{capture:true});
 document.addEventListener('pointerup',unlockSceneMusic,{capture:true});

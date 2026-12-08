@@ -9,4 +9,4 @@
 ## Audio backlog
 
 - [x] Add the title menu, game posters, opening GO music and unlockable trophy replay.
-- [ ] Finish the fighting-game music pass for loss, win, trophy and final reveal. Aim for the punch of Street Fighter and Mortal Kombat with crunchy 8-bit drums, a hard-driving bass pulse and short, distinct stingers. Audition it against the existing gameplay tracks.
+- [x] Finish the fighting-game music pass for loss, win, trophy and final reveal. Aim for the punch of Street Fighter and Mortal Kombat with crunchy 8-bit drums, a hard-driving bass pulse and short, distinct stingers. Audition it against the existing gameplay tracks.
