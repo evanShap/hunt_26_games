@@ -198,8 +198,8 @@ function rt(t,x,y,col='#e9e2c5',size=14,align='left'){rg.fillStyle=col;rg.font=`
 const reactorLevels=[
   {centers:[30,95,175,245,330], gaps:[12,18,24,30], widths:[38,36,34,32]},
   {centers:[30,88,168,230,308], gaps:[34,40,46,52], widths:[30,28,26,24]},
-  {centers:[45,108,170,238,310], gaps:[58,66,74,82], widths:[22,20,18,16]},
-  {centers:[55,122.5,185,252.5,335], gaps:[90,98,104,110], widths:[15,13,11,9]}
+  {centers:[45,108,170,238,310], gaps:[56,62,68,74], widths:[23,22,20,18]},
+  {centers:[55,122.5,185,252.5,335], gaps:[80,86,92,98], widths:[17,15,13,11]}
 ];
 function mixHue(list){
   const sum=[0,0,0];
@@ -225,7 +225,6 @@ function initReactor(){
   // Keep the aiming and result frames of this shot on the same boundary.
   const level=reactorLevels[roundIndex], recipe=progress.reactorRecipe[roundIndex];
   const center=level.centers[recipe];
-  // Recover the former level-three pairs exactly at the hardest setting.
   const gap=level.gaps[charge]+(roundIndex===3 && recipe%2===1 ? 5 : 0);
   inputs=[wrapHue(center-gap/2),wrapHue(center+gap/2)];
   targetHue=mixHue(inputs);
