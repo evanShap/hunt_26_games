@@ -151,7 +151,7 @@ const recipes = [
   [[0,60],[65,125],[145,205],[215,275],[300,0]],
   [[345,75],[45,130],[120,215],[185,275],[260,355]],
   [[0,110],[65,180],[130,240],[195,310],[280,30]],
-  [[335,115],[40,175],[100,240],[170,305],[240,20]]
+  [[5,85],[70,145],[130,210],[195,280],[270,350]]
 ];
 function mixHue(list){
   const sum=[0,0,0];
@@ -277,12 +277,16 @@ function drawReactor(now){
   // markers
   const centerPt={x:ARC_CX+Math.cos(TARGET_ANGLE)*ARC_R,y:ARC_CY+Math.sin(TARGET_ANGLE)*ARC_R};
   rt('TARGET',centerPt.x,centerPt.y-40,'#dfe7f2',12,'center');
-  if(lit){ const out=currentOutput(), col=hex(hsv(targetHue)); if(out.visible){
-    reactorArt.laser(320,241,out.x,out.y,col,Math.max(0,Math.min(1,(t-.75)/.7)));
-    if(hit)reactorArt.impact(out.x,out.y,t-1.45,col);
-  }else if(hit){
-    rt(out.distance<0?'◀ OFF SCALE':'OFF SCALE ▶',out.x,out.y-28,'#fff2c1',12,'center');
-  }}
+  if(lit){
+    const out=currentOutput(), col=hex(hsv(targetHue));
+    const endX=out.visible ? out.x : out.distance<0 ? 0 : rc.width;
+    const endY=out.visible ? out.y : out.y-30;
+    reactorArt.laser(320,241,endX,endY,col,Math.min(1,(t-.75)/.7));
+    if(hit && out.visible)reactorArt.impact(out.x,out.y,t-1.45,col);
+    if(hit && !out.visible){
+      rt(out.distance<0?'◀ OFF SCALE':'OFF SCALE ▶',out.x,endY-10,'#fff2c1',12,'center');
+    }
+  }
   rt('DRAG ARC • OR USE ↶ ↷ / ARROWS',320,530,'#b9cbe6',12,'center');
 }
 $('spinLeft').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation+10); };
