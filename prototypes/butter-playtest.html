@@ -104,8 +104,10 @@ e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e
 kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();if(!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10){advance();kitchenEffect('lettuce')}}
 const rc=$('reactorCanvas'), rg=rc.getContext('2d');
 const times=[45,38,32,26], radii=[20,16,13,10];
-const ARC_CX=320, ARC_CY=560, ARC_R=270, ARC_START=-160*Math.PI/180, ARC_END=-20*Math.PI/180, ARC_SPAN=ARC_END-ARC_START, ARC_W=36;
-const WEDGE_ANGLE=(22*Math.PI/180), TARGET_ANGLE=(ARC_START+ARC_END)/2;
+const ARC_CX=320, ARC_CY=1060, ARC_R=720, ARC_W=32;
+const HUE_WINDOW=120, ARC_SPAN=44*Math.PI/180, TARGET_ANGLE=-Math.PI/2;
+const ARC_START=TARGET_ANGLE-ARC_SPAN/2, ARC_END=TARGET_ANGLE+ARC_SPAN/2;
+let charge=0, sublevelLost=false;
 let phase='idle',deadline=0,fireAt=0,roundIndex=0,passed=false,drag=false;
 let inputs=[],targetHue=0,rotation=0,lastPointerAngle=0;
 function wrapHue(h){return ((h%360)+360)%360}
@@ -114,29 +116,36 @@ function hsv(h,s=.68,v=.94){h=wrapHue(h); let c=v*s,x=c*(1-Math.abs((h/60)%2-1))
 function hex(arr){return '#'+arr.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
 function rr(x,y,w,h,col){rg.fillStyle=col;rg.fillRect(x,y,w,h)}
 function rt(t,x,y,col='#e9e2c5',size=14,align='left'){rg.fillStyle=col;rg.font=`bold ${size}px monospace`;rg.textAlign=align;rg.fillText(t,x,y)}
-function makeInputs(round){
-  const base=[0,35,60,90,120,180,220,260,300,330][Math.floor(Math.random()*10)];
-  if(round===0) return [base, wrapHue(base+60)];
-  if(round===1) return [wrapHue(base-20), wrapHue(base+70)];
-  if(round===2) return [base, wrapHue(base+40), wrapHue(base+80)];
-  return [wrapHue(base-25), wrapHue(base+30), wrapHue(base+85)];
-}
+// Five distinct recipes per difficulty. Keep the cursor through retries and reloads.
+const recipes = [
+  [[0,60],[65,125],[145,205],[215,275],[300,0]],
+  [[345,75],[45,130],[120,215],[185,275],[260,355]],
+  [[0,40,80],[65,110,150],[130,175,210],[195,235,280],[280,320,0]],
+  [[335,30,85],[40,90,150],[100,160,215],[170,225,285],[240,305,350]]
+];
 function mixHue(list){
-  let x=0,y=0;
-  for(const h of list){ const a=h*Math.PI/180; x+=Math.cos(a); y+=Math.sin(a); }
-  if(Math.abs(x)<1e-6 && Math.abs(y)<1e-6) return 0;
-  return wrapHue(Math.atan2(y,x)*180/Math.PI);
+  const sum=[0,0,0];
+  for(const hue of list) hsv(hue).forEach((value,i)=>sum[i]+=value);
+  const [r,g,b]=sum,hi=Math.max(...sum),delta=hi-Math.min(...sum);
+  if(!delta)return 0;
+  const sector=hi===r?(g-b)/delta:hi===g?2+(b-r)/delta:4+(r-g)/delta;
+  return wrapHue(sector*60);
 }
 function huePoint(h){
-  const progress=(wrapHue(h+rotation))/360;
-  const a=ARC_START + progress*ARC_SPAN;
-  return {x:ARC_CX+Math.cos(a)*ARC_R, y:ARC_CY+Math.sin(a)*ARC_R, a};
+  const distance=wrapHue(h-rotation+180)-180;
+  const clipped=Math.max(-HUE_WINDOW/2,Math.min(HUE_WINDOW/2,distance));
+  const a=TARGET_ANGLE+clipped*ARC_SPAN/HUE_WINDOW;
+  return {x:ARC_CX+Math.cos(a)*ARC_R,y:ARC_CY+Math.sin(a)*ARC_R,a,distance,visible:clipped===distance};
 }
 function currentOutput(){ return huePoint(targetHue) }
 function pointerToAngle(e){ const b=rc.getBoundingClientRect(); const x=(e.clientX-b.left)*640/b.width, y=(e.clientY-b.top)*560/b.height; return Math.atan2(y-ARC_CY,x-ARC_CX); }
-function initReactor(retry=false){
+function initReactor(){
   roundIndex=progress.reactor;
-  if(!retry){ inputs=makeInputs(roundIndex); targetHue=mixHue(inputs); }
+  if(!progress.reactorRecipe)progress.reactorRecipe=[0,0,0,0];
+  inputs=recipes[roundIndex][progress.reactorRecipe[roundIndex]];
+  targetHue=mixHue(inputs);
+  charge=progress.reactorCharge||0;
+  sublevelLost=false;drag=false;
   rotation=Math.random()*360;
   passed=false; phase='aim'; deadline=performance.now()+times[roundIndex]*1000;
   $('round').textContent=`ROUND ${roundIndex+1}/4 • ${inputs.length} CRYSTALS`;
@@ -145,18 +154,40 @@ function initReactor(retry=false){
   drawReactor(performance.now());
 }
 rc.onpointerdown=e=>{ if(mode!=='reactor'||phase!=='aim') return; drag=true; lastPointerAngle=pointerToAngle(e); rc.setPointerCapture(e.pointerId); };
-rc.onpointermove=e=>{ if(!drag||phase!=='aim') return; const a=pointerToAngle(e); rotation=wrapHue(rotation + (a-lastPointerAngle)*180/Math.PI); lastPointerAngle=a; };
+rc.onpointermove=e=>{ if(!drag||phase!=='aim') return; const a=pointerToAngle(e); rotation=wrapHue(rotation - angNorm(a-lastPointerAngle)*HUE_WINDOW/ARC_SPAN); lastPointerAngle=a; };
 rc.onpointerup=e=>{ drag=false; };
 rc.onpointercancel=e=>{ drag=false; };
-rc.onkeydown=e=>{ if(phase!=='aim') return; if(e.key==='ArrowLeft'){ rotation=wrapHue(rotation-5); e.preventDefault(); } if(e.key==='ArrowRight'){ rotation=wrapHue(rotation+5); e.preventDefault(); } };
+rc.onkeydown=e=>{ if(phase!=='aim') return; if(e.key==='ArrowLeft'){ rotation=wrapHue(rotation+5); e.preventDefault(); } if(e.key==='ArrowRight'){ rotation=wrapHue(rotation-5); e.preventDefault(); } };
 function fireReactor(){ if(mode!=='reactor'||phase!=='aim') return; phase='fire'; fireAt=performance.now(); drag=false; $('submit').disabled=$('hint').disabled=true; $('feedback').textContent='LASERS FIRING — guess locked.'; }
-function revealResult(){ if(phase!=='fire') return; phase='result'; const out=currentOutput(); passed=Math.abs(angNorm(out.a-TARGET_ANGLE))*180/Math.PI <= radii[roundIndex]; if(passed){ progress.reactor=roundIndex+1; save(); $('feedback').textContent='PASS! Output landed inside your wedge.'; } else { $('feedback').textContent='MISS! Same crystals — try again.'; } $('reactorNext').textContent=passed?(progress.reactor===4?'COMPLETE / MENU':'NEXT PLAYER / ROUND'):'RETRY'; $('reactorNext').hidden=false; }
+function revealResult(){
+  if(phase!=='fire')return;
+  phase='result';
+  passed=Math.abs(currentOutput().distance)<=radii[roundIndex];
+  charge=Math.max(0,charge+(passed?1:-1));
+  sublevelLost=!passed && charge===0;
+  progress.reactorRecipe[roundIndex]=(progress.reactorRecipe[roundIndex]+1)%recipes[roundIndex].length;
+  if(charge===4)progress.reactor=roundIndex+1;
+  progress.reactorCharge=charge===4?0:charge;
+  save();
+  const message=passed?'Crystal charged.':sublevelLost?'No charge left. Next player retries this level.':'Crystal drained.';
+  $('feedback').textContent=message+' '+charge+' / 4';
+  $('reactorNext').textContent=charge===4?'LEVEL COMPLETE':sublevelLost?'RETRY LEVEL':'NEXT MIX';
+  $('reactorNext').hidden=false;
+}
+function drawChargeMeter(){
+  rr(199,415,242,75,'#100e27eb');
+  for(let i=0;i<4;i++){
+    rg.save();rg.translate(245+i*50,450);rg.scale(.47,.47);
+    reactorArt.crystal(0,0,'#80f7ec',i<charge);rg.restore();
+  }
+  rt('CHARGE  '+charge+' / 4',320,481,'#e5dfeb',12,'center');
+}
 function drawArcDomain(){
   rg.save();
   for(let i=0;i<220;i++){
     const t0=i/220, t1=(i+1)/220;
     const a0=ARC_START+t0*ARC_SPAN, a1=ARC_START+t1*ARC_SPAN;
-    const hue=wrapHue((t0*360)-rotation);
+    const hue=wrapHue(rotation+(t0-.5)*HUE_WINDOW);
     rg.beginPath();
     rg.arc(ARC_CX,ARC_CY,ARC_R,a0,a1,false);
     rg.strokeStyle=hex(hsv(hue));
@@ -167,12 +198,10 @@ function drawArcDomain(){
   rg.strokeStyle='#8e9bb1'; rg.lineWidth=2;
   rg.beginPath(); rg.arc(ARC_CX,ARC_CY,ARC_R+ARC_W/2,ARC_START,ARC_END); rg.stroke();
   rg.beginPath(); rg.arc(ARC_CX,ARC_CY,ARC_R-ARC_W/2,ARC_START,ARC_END); rg.stroke();
-  // fixed target wedge
+  const half=radii[roundIndex]*ARC_SPAN/HUE_WINDOW;
   rg.beginPath();
-  rg.moveTo(ARC_CX+Math.cos(TARGET_ANGLE-WEDGE_ANGLE/2)*(ARC_R-ARC_W/2-8), ARC_CY+Math.sin(TARGET_ANGLE-WEDGE_ANGLE/2)*(ARC_R-ARC_W/2-8));
-  rg.arc(ARC_CX,ARC_CY,ARC_R-8,TARGET_ANGLE-WEDGE_ANGLE/2,TARGET_ANGLE+WEDGE_ANGLE/2);
-  rg.lineTo(ARC_CX+Math.cos(TARGET_ANGLE+WEDGE_ANGLE/2)*(ARC_R+ARC_W/2+8), ARC_CY+Math.sin(TARGET_ANGLE+WEDGE_ANGLE/2)*(ARC_R+ARC_W/2+8));
-  rg.arc(ARC_CX,ARC_CY,ARC_R+8+ARC_W/2,TARGET_ANGLE+WEDGE_ANGLE/2,TARGET_ANGLE-WEDGE_ANGLE/2,true);
+  rg.arc(ARC_CX,ARC_CY,ARC_R+ARC_W/2+4,TARGET_ANGLE-half,TARGET_ANGLE+half);
+  rg.arc(ARC_CX,ARC_CY,ARC_R-ARC_W/2-4,TARGET_ANGLE+half,TARGET_ANGLE-half,true);
   rg.closePath();
   rg.fillStyle=phase==='result'?(passed?'rgba(120,255,160,.28)':'rgba(255,140,120,.28)'):'rgba(255,255,255,.12)';
   rg.fill(); rg.strokeStyle='#ffffff'; rg.lineWidth=2; rg.stroke();
@@ -191,17 +220,28 @@ function drawReactor(now){
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13); rt('WEDGE ±'+radii[roundIndex]+'°',616,252,'#a6b9d0',13,'right');
   drawArcDomain();
+  drawChargeMeter();
   // markers
   const centerPt={x:ARC_CX+Math.cos(TARGET_ANGLE)*ARC_R,y:ARC_CY+Math.sin(TARGET_ANGLE)*ARC_R};
   rt('TARGET',centerPt.x,centerPt.y-40,'#dfe7f2',12,'center');
-  if(lit){ const out=currentOutput(), col=hex(hsv(targetHue)); reactorArt.laser(320,241,out.x,out.y,col,Math.max(0,Math.min(1,(t-.75)/.7))); if(hit){ reactorArt.impact(out.x,out.y,t-1.45,col); }}
+  if(lit){ const out=currentOutput(), col=hex(hsv(targetHue)); if(out.visible){
+    reactorArt.laser(320,241,out.x,out.y,col,Math.max(0,Math.min(1,(t-.75)/.7)));
+    if(hit)reactorArt.impact(out.x,out.y,t-1.45,col);
+  }else if(hit){
+    rt(out.distance<0?'◀ OFF SCALE':'OFF SCALE ▶',out.x,out.y-28,'#fff2c1',12,'center');
+  }}
   rt('DRAG ARC • OR USE ↶ ↷ / ARROWS',320,530,'#b9cbe6',12,'center');
 }
-$('spinLeft').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation-10); };
-$('spinRight').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation+10); };
+$('spinLeft').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation+10); };
+$('spinRight').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation-10); };
 $('submit').onclick=fireReactor;
-$('hint').onclick=()=>{ $('feedback').textContent='Mixing neighboring colors gives an in-between hue. Three colors pull toward the average direction on the color wheel.'; };
-$('reactorNext').onclick=()=>{if(phase!=='result'||transition)return;swap();if(passed){if(progress.reactor>=4)showTrophy();else showTurn('win',()=>initCurrent());}else showTurn('loss',()=>initCurrent(true));};
+$('hint').onclick=()=>{ $('feedback').textContent='Add the crystal lights. Rotate their mixed hue into the wedge and fill four crystals.'; };
+$('reactorNext').onclick=()=>{
+  if(phase!=='result'||transition)return;
+  if(charge===4){swap();if(progress.reactor>=4)showTrophy();else showTurn('win',initReactor);}
+  else if(sublevelLost)loseRound();
+  else initReactor();
+};
 let audioCtx=null,audioBus=null,audioTimer=null,voices=[],soundOn=true,currentTheme=null;
 const themes={start:{bpm:148,mel:[72,76,79,-1,81,79,76,74,72,-1,67,69,71,74,76,-1],bass:[48,48,55,55,45,45,50,55]},loss:{bpm:108,mel:[76,75,74,-1,69,72,71,-1,67,69,71,72,74,-1,71,-1],bass:[45,45,44,44,43,43,47,47]},win:{bpm:156,mel:[72,76,79,83,81,79,76,-1,74,77,81,84,83,81,79,-1],bass:[48,55,48,55,50,57,55,55]},trophy:{bpm:132,mel:[67,72,76,79,81,79,76,74,72,76,79,84,83,79,76,72,74,77,81,86,84,81,77,74,76,79,83,88,86,83,79,84],bass:[48,55,45,52,41,48,43,50,50,57,43,50,48,55,48,55]}};
 function updateAudioHint() {
