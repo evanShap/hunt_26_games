@@ -23,7 +23,20 @@ const names = ['Player 1', 'Player 2'].map((fallback, i) => {
 });
 const titles={butter:"Butter's Great Escape",invaders:'Council Invaders',reactor:'Chromatic Reactor'};let saved;try{saved=JSON.parse(localStorage.getItem('hunt86ButterPlaytest1')||'{}')}catch{saved={}};let progress={butter:0,invaders:0,reactor:0,...saved};
 if (!saved?.invadersNineWaves) progress.invaders = Math.min(3,progress.invaders) * 3;
-const limits={butter:3,invaders:9,reactor:4};function save(){if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+const prizeCode='wxawxawxa';
+let prizeKeys='';
+addEventListener('keydown',e=>{
+  if(mode || transition || progress.prizeUnlocked || e.repeat || e.isComposing)return;
+  if(e.ctrlKey || e.metaKey || e.altKey){prizeKeys='';return;}
+  prizeKeys=(prizeKeys+e.key.toLowerCase()).slice(-prizeCode.length);
+  if(prizeKeys===prizeCode){
+    progress.prizeUnlocked=true;
+    save();
+    menu();
+    document.querySelector('#menu .prize').focus();
+  }
+});
+const limits={butter:3,invaders:9,reactor:4};function save(){if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   $('menu').append(arcadeChoice(k,titles[k],summary,()=>start(k)));
@@ -55,7 +68,7 @@ if(kind!=='start'){
   $('handoffDetail').textContent=titles[mode]+' · '+result;
 }
 $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
-function showTrophy(prize=false){prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'ALL THREE TESTS PASSED' : titles[mode].toUpperCase()+' • COMPLETE';
+function showTrophy(prize=false){prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
   $('handoffText').textContent=window.huntSettings?.prizeClue || 'Your prize is in <todo>!';
