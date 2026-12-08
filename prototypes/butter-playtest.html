@@ -247,6 +247,31 @@ rc.onpointermove=e=>{ if(!drag||phase!=='aim') return; const a=pointerToAngle(e)
 rc.onpointerup=e=>{ drag=false; };
 rc.onpointercancel=e=>{ drag=false; };
 rc.onkeydown=e=>{ if(phase!=='aim') return; if(e.key==='ArrowLeft'){ rotation=wrapHue(rotation+5); e.preventDefault(); } if(e.key==='ArrowRight'){ rotation=wrapHue(rotation-5); e.preventDefault(); } };
+const missBeatSeconds=.29;
+function reactorGroan(at,pitch){
+  const voice=audioCtx.createOscillator(),env=audioCtx.createGain();
+  voice.type='sawtooth';
+  voice.frequency.setValueAtTime(pitch,at);
+  voice.frequency.exponentialRampToValueAtTime(pitch*.73,at+.23);
+  env.gain.setValueAtTime(0,at);
+  env.gain.linearRampToValueAtTime(.60,at+.024);
+  env.gain.exponentialRampToValueAtTime(.001,at+.245);
+  env.connect(audioBus);
+  // Two moving vowel resonances give the low arcade buzz its “eah” inflection.
+  const formants=[[520,690],[1750,1120]].map(([from,to])=>{
+    const band=audioCtx.createBiquadFilter();
+    band.type='bandpass';band.Q.value=2.5;
+    band.frequency.setValueAtTime(from,at);
+    band.frequency.exponentialRampToValueAtTime(to,at+.17);
+    voice.connect(band);band.connect(env);return band;
+  });
+  voices.push(voice);
+  voice.onended=()=>{
+    voices=voices.filter(v=>v!==voice);
+    voice.disconnect();formants.forEach(band=>band.disconnect());env.disconnect();
+  };
+  voice.start(at);voice.stop(at+.25);
+}
 function reactorSound(cue){
   if(!soundOn||!audioCtx)return;
   const at=audioCtx.currentTime;
@@ -257,7 +282,7 @@ function reactorSound(cue){
   }else if(cue==='charge'){
     [72,79,84].forEach((pitch,i)=>tone(pitch,at+i*.065,.16,'triangle',.52));
   }else{
-    [61,54,45].forEach((pitch,i)=>tone(pitch,at+i*.055,.12,'triangle',.47));
+    reactorGroan(at,136);reactorGroan(at+missBeatSeconds,119);
   }
 }
 document.addEventListener('keydown',e=>{
@@ -291,7 +316,7 @@ function drawChargeMeter(){
   }
   rt('CHARGE  '+charge+' / 4',320,481,'#e5dfeb',12,'center');
 }
-function drawArcDomain(){
+function drawArcDomain(resultAge){
   rg.save();
   for(let i=0;i<220;i++){
     const t0=i/220, t1=(i+1)/220;
@@ -314,6 +339,7 @@ function drawArcDomain(){
   rg.closePath();
   rg.fillStyle=phase==='result'?(passed?'rgba(120,255,160,.28)':'rgba(255,140,120,.28)'):'rgba(255,255,255,.12)';
   rg.fill(); rg.strokeStyle='#ffffff'; rg.lineWidth=2; rg.stroke();
+  if(phase==='result')reactorArt.targetFeedback(passed,resultAge,half);
   rg.restore();
 }
 function drawReactor(now){
@@ -328,14 +354,14 @@ function drawReactor(now){
   xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13);
-  drawArcDomain();
+  drawArcDomain(Math.max(0,(t-1.65)*.5));
   drawChargeMeter();
   if(lit){
     const out=currentOutput(), col=hex(hsv(targetHue));
     const endX=out.visible ? out.x : out.distance<0 ? 0 : rc.width;
     const endY=out.visible ? out.y : out.y-30;
     reactorArt.laser(320,241,endX,endY,col,Math.min(1,(t-.75)/.7));
-    if(hit && out.visible)reactorArt.impact(out.x,out.y,t-1.45,col);
+    if(phase==='result' && passed && out.visible)reactorArt.impact(out.x,out.y,t-1.45,col);
     if(hit && !out.visible){
       rt(out.distance<0?'◀ OFF SCALE':'OFF SCALE ▶',out.x,endY-10,'#fff2c1',12,'center');
     }

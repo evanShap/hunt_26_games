@@ -147,5 +147,31 @@ const reactorArt = (() => {
     }
     rg.globalAlpha=1;star(rg,x,y,10,color);star(rg,x,y,5,'white');rg.restore();
   }
-  return {background,crystal,laser,impact};
+  // The current path is the scoring wedge, including both rounded edges and end caps.
+  function targetFeedback(success,age,half){
+    const color=success?'#ffcb55':'#ff414f';
+    let glow=.65;
+    if(!motion.matches){
+      const beat=age<missBeatSeconds?age:age-missBeatSeconds;
+      glow=success?Math.max(.36,1-age*.65):.32+.68*Math.max(0,1-beat/.24);
+    }
+    rg.save();rg.globalAlpha=glow;
+    rg.shadowColor=color;rg.shadowBlur=success?9:14;
+    rg.strokeStyle=color;rg.lineWidth=4;rg.stroke();
+    rg.restore();
+    if(!success||motion.matches)return;
+    // Stagger sparks from the middle outwards along both rails of the border.
+    for(let i=0;i<28;i++){
+      const u=((i*13)%28+.5)/28*2-1;
+      const life=(age-.36*Math.abs(u)-.028*(i%4))/.55;
+      if(life<0||life>=1)continue;
+      const side=i%2?1:-1;
+      const radius=ARC_R+side*(ARC_W/2+4+life*(9+i%7));
+      const a=TARGET_ANGLE+u*half;
+      const x=ARC_CX+radius*Math.cos(a),y=ARC_CY+radius*Math.sin(a);
+      const size=(3+i%4)*Math.sin(Math.PI*life);
+      star(rg,x,y,size,'#ffbb37');star(rg,x,y,size*.55,'#fff7be');
+    }
+  }
+  return {background,crystal,laser,impact,targetFeedback};
 })();
