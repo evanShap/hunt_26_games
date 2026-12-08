@@ -156,7 +156,7 @@ e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e
 if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);return;}
 kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();if(!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10){advance();kitchenEffect('lettuce')}}
 const rc=$('reactorCanvas'), rg=rc.getContext('2d');
-const times=[45,35,25,18], radii=[20,16,13,10];
+const reactorFuseSeconds=30;
 const ARC_CX=320, ARC_CY=1060, ARC_R=720, ARC_W=32;
 const HUE_WINDOW=120, ARC_SPAN=44*Math.PI/180, TARGET_ANGLE=-Math.PI/2;
 const ARC_START=TARGET_ANGLE-ARC_SPAN/2, ARC_END=TARGET_ANGLE+ARC_SPAN/2;
@@ -169,12 +169,12 @@ function hsv(h,s=.68,v=.94){h=wrapHue(h); let c=v*s,x=c*(1-Math.abs((h/60)%2-1))
 function hex(arr){return '#'+arr.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
 function rr(x,y,w,h,col){rg.fillStyle=col;rg.fillRect(x,y,w,h)}
 function rt(t,x,y,col='#e9e2c5',size=14,align='left'){rg.fillStyle=col;rg.font=`bold ${size}px monospace`;rg.textAlign=align;rg.fillText(t,x,y)}
-// Five distinct recipes per difficulty. Keep the cursor through retries and reloads.
-const recipes = [
-  [[0,60],[65,125],[145,205],[215,275],[300,0]],
-  [[345,75],[45,130],[120,215],[185,275],[260,355]],
-  [[0,110],[65,180],[130,240],[195,310],[280,30]],
-  [[5,85],[70,145],[130,210],[195,280],[270,350]]
+// Columns run from an empty meter through three full crystals.
+const reactorLevels=[
+  {centers:[30,95,175,245,330], gaps:[12,18,24,30], widths:[38,36,34,32]},
+  {centers:[30,88,168,230,308], gaps:[34,40,46,52], widths:[30,28,26,24]},
+  {centers:[45,108,170,238,310], gaps:[58,66,74,82], widths:[22,20,18,16]},
+  {centers:[55,122.5,185,252.5,335], gaps:[90,98,104,110], widths:[15,13,11,9]}
 ];
 function mixHue(list){
   const sum=[0,0,0];
@@ -195,15 +195,19 @@ function pointerToAngle(e){ const b=rc.getBoundingClientRect(); const x=(e.clien
 function initReactor(){
   roundIndex=progress.reactor;
   if(!progress.reactorRecipe)progress.reactorRecipe=[0,0,0,0];
-  inputs=recipes[roundIndex][progress.reactorRecipe[roundIndex]];
-  targetHue=mixHue(inputs);
   charge=progress.reactorCharge??1;
   if(charge===0 && !progress.reactorEmptyPlayable)charge=1;
   // Keep the aiming and result frames of this shot on the same boundary.
-  wedgeRadius=Math.round(radii[roundIndex]*(1-charge*.1));
+  const level=reactorLevels[roundIndex], recipe=progress.reactorRecipe[roundIndex];
+  const center=level.centers[recipe];
+  // Recover the former level-three pairs exactly at the hardest setting.
+  const gap=level.gaps[charge]+(roundIndex===3 && recipe%2===1 ? 5 : 0);
+  inputs=[wrapHue(center-gap/2),wrapHue(center+gap/2)];
+  targetHue=mixHue(inputs);
+  wedgeRadius=level.widths[charge];
   sublevelLost=false;drag=false;
   rotation=Math.random()*360;
-  passed=false; phase='aim'; deadline=performance.now()+times[roundIndex]*1000;
+  passed=false; phase='aim'; deadline=performance.now()+reactorFuseSeconds*1000;
   $('round').textContent=`ROUND ${roundIndex+1}/4 • ${inputs.length} CRYSTALS`;
   $('submit').disabled=false; $('reactorNext').hidden=true;
   $('feedback').textContent='Spin the color arc so the mixed output lands inside the fixed wedge.';
@@ -240,7 +244,7 @@ function revealResult(){
   reactorSound(passed?'charge':'drain');
   sublevelLost=!passed && charge===0;
   charge=Math.max(0,charge+(passed?1:-1));
-  progress.reactorRecipe[roundIndex]=(progress.reactorRecipe[roundIndex]+1)%recipes[roundIndex].length;
+  progress.reactorRecipe[roundIndex]=(progress.reactorRecipe[roundIndex]+1)%reactorLevels[roundIndex].centers.length;
   if(charge===4)progress.reactor=roundIndex+1;
   progress.reactorCharge=charge===4||sublevelLost?1:charge;
   progress.reactorEmptyPlayable=true;
@@ -290,7 +294,7 @@ function drawReactor(now){
   const lit=phase!=='aim'&&t>=.75, hit=phase==='result'||(phase==='fire'&&t>=1.45);
   reactorArt.background(now);
   rt('REACTOR TIMER',24,25); rt(phase==='aim'?Math.ceil(remaining)+' SEC':phase==='fire'?'FIRING':'LOCKED',616,25,remaining<=5&&phase==='aim'?'#ffb06d':'#9ce0b8',16,'right');
-  rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/times[roundIndex]:0),8,remaining<=5?'#f7a45d':'#7ed295');
+  rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/reactorFuseSeconds:0),8,remaining<=5?'#f7a45d':'#7ed295');
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
   xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); rt('HUE '+Math.round(inputs[i]),x,151,'#e9e2c5',12,'center'); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit); rt(lit?'OUTPUT':'OUTPUT ?',370,215,lit?'#f4e6bc':'#8799b3',12);
