@@ -42,13 +42,13 @@ function invaderPortrait(species,x,y,time) {
 }
 
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
-let attempts=0, attemptWave=-1;
+let attempts=0, attemptWave=-1, shipHit=null;
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
 }
@@ -83,26 +83,55 @@ function drawInvaderShot(x,y,kind) {
   }
 }
 const invaderCues={
-  pulse:[76,69], volley:[48,44], heavy:[42,34], deactivate:[67,60],
+  pulse:[76,69], volley:[48,44], deactivate:[67,60],
   rescue:[72,76,83], hit:[53,42,32], spare:[60,67]
 };
 function invaderSound(kind){
   if(!soundOn||!audioCtx)return;
+  if(kind==='heavy'){
+    const at=audioCtx.currentTime;
+    kitchenNoise(at,.11,1650,.29,420);
+    tone(64,at,.085,'sawtooth',.23);
+    tone(45,at+.045,.14,'triangle',.55);
+    return;
+  }
   const quiet=kind==='pulse'||kind==='volley';
   invaderCues[kind].forEach((pitch,i)=>tone(pitch,audioCtx.currentTime+i*(quiet?.024:.055),
     quiet?.045:.085,kind==='pulse'||kind==='deactivate'?'square':'triangle',quiet?.085:.27));
 }
 function takeInvaderHit(){
+  const spare=progress.invaderSpares>0;
   attempts++;
-  if(progress.invaderSpares>0){
-    progress.invaderSpares--;
-    save();
+  progress.invaderSpares=spare ? progress.invaderSpares-1 : 2;
+  save();
+  const snapshot=document.createElement('canvas');
+  snapshot.width=c.width;snapshot.height=c.height;
+  const ctx=snapshot.getContext('2d');
+  ctx.filter='grayscale(1) brightness(0.55)';
+  ctx.drawImage(c,0,0);
+  shipHit={snapshot,spare,time:0};
+  invaderSound('hit');
+}
+function animateShipHit(dt){
+  const hit=shipHit;
+  hit.time+=dt;
+  g.drawImage(hit.snapshot,0,0,256,240);
+  g.save();
+  g.globalAlpha=.55+.45*Math.cos(hit.time*Math.PI*6);
+  drawMenorah(ship);
+  g.restore();
+  for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6, radius=4+hit.time*(14+(i%3)*9);
+    rect(ship+Math.cos(angle)*radius,202+Math.sin(angle)*radius,2,2,i%2?'#ffd276':'#f8efe2');
+  }
+  if(hit.time<.68)return;
+  shipHit=null;
+  if(hit.spare){
     ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
     if(elder){elder.warning=0;elder.cooldown=1.9;}
     invaderSound('spare');
   }else{
-    progress.invaderSpares=2;save();loseRound();
-    invaderSound('hit');
+    loseRound();
   }
 }
 
@@ -147,11 +176,18 @@ function updateElder(dt,level){
   drawElder(e);
 }
 function invaders(dt){
+  if(shipHit){animateShipHit(dt);return;}
   const wave=progress.invaders,level=Math.floor(wave/3),species=wave%3;
   elapsed+=dt;
   ship=Math.max(18,Math.min(238,ship+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*105*dt));
   fire-=dt;
-  if(keys.Space&&fire<=0){shots.push({x:ship,y:185});fire=.19;invaderSound('pulse');}
+  if(keys.Space && fire<=0){
+    const lanes=species+1;
+    for(let lane=0;lane<lanes;lane++){
+      shots.push({x:ship+(lane-(lanes-1)/2)*8,y:185});
+    }
+    fire=.19;invaderSound('pulse');
+  }
   offset=Math.sin(elapsed*(.65+level*.15))*19;
   const live=aliens.filter(a=>a.alive);
   enemyFire-=dt;
@@ -175,10 +211,11 @@ function invaders(dt){
     }
   }
   shots=shots.filter(s=>s.y>29);
+  let collided=false;
   for(const b of bombs){
     b.y+=b.speed*dt;b.x+=b.vx*dt;
     drawInvaderShot(b.x,b.y,b.heavy?'heavy':'bolt');
-    if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9){takeInvaderHit();return;}
+    if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9)collided=true;
   }
   bombs=bombs.filter(b=>b.y<240);
   drawMenorah(ship);
@@ -192,6 +229,7 @@ function invaders(dt){
   }
   txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
+  if(collided){takeInvaderHit();animateShipHit(0);return;}
   if (!aliens.some(a=>a.alive)) {
     attempts=0;
     if (species===2) {
