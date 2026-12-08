@@ -45,12 +45,70 @@ let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
 let attempts=0, attemptWave=-1;
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
+  if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
   ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
 }
+function drawMenorah(x) {
+  const brass='#b7823e', gold='#ffdb7e';
+  const flicker=Math.floor(elapsed*8);
+  for(let i=-4;i<=4;i++){
+    const wick=x+i*4, top=i===0?188:194;
+    const join=201+Math.abs(i);
+    rect(wick-1,top+3,3,join-top-3,brass);
+    rect(wick,top+3,1,join-top-3,gold);
+    rect(Math.min(x,wick),join,Math.abs(i)*4+1,2,brass);
+    rect(wick-1,top-1,3,4,'#ff913b');
+    rect(wick,top-2-((flicker+i)&1),1,5,'#fff2ac');
+  }
+  rect(x-2,200,5,10,gold);
+  rect(x-7,207,15,4,'#9e633b');
+  rect(x-10,210,21,3,gold);
+  rect(x-3,208,7,2,'#6ac6cf');
+}
+function drawInvaderShot(x,y,kind) {
+  x=Math.round(x);y=Math.round(y);
+  if(kind==='pulse'){
+    rect(x-1,y+2,3,7,'#416899');rect(x-2,y,5,3,'#65dcdd');
+    rect(x-1,y-2,3,6,'#b7ffff');rect(x,y-3,1,6,'#fff5c1');
+  }else if(kind==='heavy'){
+    rect(x-1,y-8,3,9,'#b64b61');rect(x-3,y-2,7,5,'#ff7751');
+    rect(x-2,y+1,5,4,'#ffc266');rect(x-1,y,3,3,'#fff3b3');
+  }else{
+    rect(x-2,y-5,2,4,'#ad526e');rect(x,y-2,2,4,'#f18573');
+    rect(x-1,y+1,2,3,'#ffd299');
+  }
+}
+const invaderCues={
+  pulse:[76,69], volley:[48,44], heavy:[42,34], deactivate:[67,60],
+  rescue:[72,76,83], hit:[53,42,32], spare:[60,67]
+};
+function invaderSound(kind){
+  if(!soundOn||!audioCtx)return;
+  const quiet=kind==='pulse'||kind==='volley';
+  invaderCues[kind].forEach((pitch,i)=>tone(pitch,audioCtx.currentTime+i*(quiet?.024:.055),
+    quiet?.045:.085,kind==='pulse'||kind==='deactivate'?'square':'triangle',quiet?.085:.27));
+}
+function takeInvaderHit(){
+  attempts++;
+  if(progress.invaderSpares>0){
+    progress.invaderSpares--; save(); swap();
+    showTurn('loss',()=>{
+      ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
+      if(elder){elder.warning=0;elder.cooldown=1.9;}
+    });
+    $('handoffTitle').textContent='Spare ship ready!';
+    $('handoffDetail').textContent='Continue this wave · '+progress.invaderSpares+' spares left';
+    invaderSound('spare');
+  }else{
+    progress.invaderSpares=2;save();loseRound();
+    invaderSound('hit');
+  }
+}
+
 function drawElder(e){
   const x=Math.round(e.x),y=Math.round(e.y);
   // A dark cap, silver beard and striped prayer shawl inside the Council pod.
@@ -83,6 +141,7 @@ function updateElder(dt,level){
     if(e.warning>0){
       e.warning-=dt;
       if(e.warning<=0){
+        invaderSound('heavy');
         for(const vx of [-18,0,18])bombs.push({x:e.x,y:e.y+10,vx,speed:attempts>=3?56:77+level*4,heavy:true});
         e.cooldown=attempts>=3?3.6:2.9;
       }
@@ -93,15 +152,16 @@ function updateElder(dt,level){
 function invaders(dt){
   const wave=progress.invaders,level=Math.floor(wave/3),species=wave%3;
   elapsed+=dt;
-  ship=Math.max(12,Math.min(244,ship+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*105*dt));
+  ship=Math.max(18,Math.min(238,ship+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*105*dt));
   fire-=dt;
-  if(keys.Space&&fire<=0){shots.push({x:ship,y:203});fire=.19;}
+  if(keys.Space&&fire<=0){shots.push({x:ship,y:185});fire=.19;invaderSound('pulse');}
   offset=Math.sin(elapsed*(.65+level*.15))*19;
   const live=aliens.filter(a=>a.alive);
   enemyFire-=dt;
   if(enemyFire<=0&&live.length){
     const a=live[Math.floor(Math.random()*live.length)];
     const spread = level === 0 ? [0] : [-11, 11];
+    invaderSound('volley');
     for(const vx of spread) bombs.push({x:a.x+offset,y:a.y+8,vx,speed:attempts>=3?42:58+level*9});
     enemyFire=attempts>=3?1.6:1.25-level*.12;
   }
@@ -110,26 +170,28 @@ function invaders(dt){
   for(const a of live)invaderPortrait(species,a.x+offset,a.y,elapsed+a.x);
   updateElder(dt,level);
   for(const s of shots){
-    s.y-=190*dt;rect(s.x,s.y,2,6,'#8ce9f0');
+    s.y-=190*dt;drawInvaderShot(s.x,s.y,'pulse');
     const hit=live.find(a=>a.alive&&Math.abs(s.x-a.x-offset)<9&&Math.abs(s.y-a.y)<10);
-    if(hit){hit.alive=false;s.y=-20;continue;}
+    if(hit){invaderSound('deactivate');hit.alive=false;s.y=-20;continue;}
     if(elder&&!elder.freed&&Math.abs(s.x-elder.x)<12&&Math.abs(s.y-elder.y)<11){
-      elder.freed=true;elder.warning=0;s.y=-20;
+      invaderSound('rescue');elder.freed=true;elder.warning=0;s.y=-20;
     }
   }
   shots=shots.filter(s=>s.y>29);
   for(const b of bombs){
     b.y+=b.speed*dt;b.x+=b.vx*dt;
-    rect(b.x,b.y,b.heavy?5:3,b.heavy?8:5,b.heavy?'#ff815f':'#e8a66e');
-    if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9){attempts++;loseRound();return;}
+    drawInvaderShot(b.x,b.y,b.heavy?'heavy':'bolt');
+    if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9){takeInvaderHit();return;}
   }
   bombs=bombs.filter(b=>b.y<240);
-  rect(ship-11,207,22,7,'#b5cce7');rect(ship-5,201,10,8,'#78abdc');rect(ship-2,197,4,5,'#b5cce7');
+  drawMenorah(ship);
+  txt('SPARES '+progress.invaderSpares,192,24,'#ffdb7e');
   txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
   if (!aliens.some(a=>a.alive)) {
     attempts=0;
     if (species===2) {
+      progress.invaderSpares=2;
       advance();
     } else {
       progress.invaders++;
