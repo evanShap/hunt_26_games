@@ -4,7 +4,7 @@ Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt
 
 ## Play the Butter tuning build
 
-Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The menu plays *Lantern Circuit* after the first interaction. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
+Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The menu plays *Lantern Circuit* on load when the browser allows autoplay, or after a click or keypress. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
 
 ## Play the reference
 
