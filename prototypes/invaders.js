@@ -43,11 +43,11 @@ function invaderPortrait(species,x,y,time) {
 
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
 let attempts=0, attemptWave=-1;
-function initInvaders(){
+function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  ship=128;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
 }
@@ -101,7 +101,8 @@ function invaders(dt){
   enemyFire-=dt;
   if(enemyFire<=0&&live.length){
     const a=live[Math.floor(Math.random()*live.length)];
-    for(let i=0;i<=level;i++)bombs.push({x:a.x+offset,y:a.y+8,vx:(i-level/2)*22,speed:attempts>=3?42:58+level*9});
+    const spread = level === 0 ? [0] : [-11, 11];
+    for(const vx of spread) bombs.push({x:a.x+offset,y:a.y+8,vx,speed:attempts>=3?42:58+level*9});
     enemyFire=attempts>=3?1.6:1.25-level*.12;
   }
   bg();
@@ -126,5 +127,14 @@ function invaders(dt){
   rect(ship-11,207,22,7,'#b5cce7');rect(ship-5,201,10,8,'#78abdc');rect(ship-2,197,4,5,'#b5cce7');
   txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
-  if(!aliens.some(a=>a.alive)){attempts=0;advance();}
+  if (!aliens.some(a=>a.alive)) {
+    attempts=0;
+    if (species===2) {
+      advance();
+    } else {
+      progress.invaders++;
+      save();
+      initInvaders(ship);
+    }
+  }
 }

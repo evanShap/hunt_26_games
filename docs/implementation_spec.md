@@ -32,7 +32,7 @@ Speed is base logical px/s, randomized by individual movement; rat support-climb
 
 ## 2. Council Invaders
 
-Move with Left/Right and hold Space for deactivation pulses. Each of three levels has a Sneed wave, a Snood wave and a Snad wave. Bank every cleared wave. A hit hands the current wave to the other player; clearing the ninth awards the trophy. Levels field 5/7/9 aliens per formation and increase projectile spread. Attacks slow after repeated losses.
+Move with Left/Right and hold Space for deactivation pulses. Each of three levels has a Sneed wave, a Snood wave and a Snad wave. Bank each cleared wave and continue directly into the next formation with the same player and ship position. Hand off after a completed level. A hit hands the current wave to the other player; clearing the ninth awards the trophy. Levels field 5/7/9 aliens per formation and fire 1/2/2 regular projectiles per volley. Attacks slow after repeated losses.
 
 The clue drawings establish the silhouettes: a tufted Sneed with round eyes and five raised fingers across two hands; a long-headed Snood with a round mouth and three curling arms; and a fuzzy, squat Snad over seven short appendages. Render them in an ink-and-paper palette.
 
