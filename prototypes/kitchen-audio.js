@@ -1,20 +1,77 @@
-// Four bars of original lounge-pop in sixteenth notes. Leave space for the effects.
-const kitchenLead = [
-  [0,76],[3,79],[6,81],[10,74],[14,76], [17,77],[20,81],[23,84],[28,79],
-  [32,83],[35,81],[39,78],[43,74],[46,76], [49,77],[52,74],[55,71],[60,74],[63,75]
-];
-const kitchenBass = [
-  [0,48],[6,55],[10,59],[14,55], [16,53],[22,60],[26,57],[30,59],
-  [32,50],[38,57],[42,60],[46,54], [48,55],[54,62],[58,59],[62,55]
-];
-function kitchenBeat(step, at, duration) {
-  const tick = step % 64;
-  for (const [pattern, voice, gain] of [[kitchenLead,'square',.12],[kitchenBass,'triangle',.55]]) {
-    const note = pattern.find(([index]) => index === tick);
-    if (note) tone(note[1], at, duration * 1.8, voice, gain);
+// Each bar has sixteen steps. Notes are semitone offsets from the bar's bass root.
+const kitchenScores = [
+  {
+    name: 'Neon Bento', bpm: 132, roots: [48,53,50,55], voice: 'square',
+    hook: [[0,16],[3,19],[6,21],[10,14],[12,16],[15,11]],
+    answer: [[1,19],[4,16],[7,14],[11,21],[14,19]],
+    bass: [[0,0],[3,12],[6,7],[10,10],[14,7]], kick:[0,6,10], snare:[4,12], hats:[2,6,9,14],
+    chords:[3,11], chord:[4,11], swing:.12
+  },
+  {
+    name: 'Midnight Monorail', bpm: 146, roots: [42,42,38,40], voice:'sawtooth',
+    hook:[[2,12],[4,13],[7,19],[10,15],[14,13]], answer:[[0,19],[3,20],[6,19],[9,15],[13,12]],
+    bass:[[0,0],[2,0],[4,12],[6,0],[8,7],[10,0],[12,10],[14,0]],
+    kick:[0,4,8,12], snare:[4,12], hats:[2,6,10,14,15], chords:[7,15], chord:[3,7], swing:0
+  },
+  {
+    name: 'Lantern Circuit', bpm: 108, roots:[50,46,53,48], voice:'triangle',
+    hook:[[0,24],[3,19],[5,17],[9,12],[14,15]], answer:[[1,17],[4,24],[8,22],[11,17],[15,15]],
+    bass:[[0,0],[5,7],[8,12],[13,7]], kick:[0,7,11], snare:[8], hats:[3,6,12,14],
+    chords:[2,10], chord:[5,10], swing:.21
+  },
+  {
+    name:'Pocket Kaiju', bpm:154, roots:[43,48,46,50], voice:'square',
+    hook:[[0,12],[2,12],[5,19],[7,15],[11,22],[14,19]], answer:[[1,24],[3,22],[6,19],[10,15],[12,14],[15,12]],
+    bass:[[0,0],[3,7],[7,12],[9,0],[12,10],[15,7]], kick:[0,3,9,14], snare:[4,11,12],
+    hats:[1,5,7,10,13,15], chords:[6,13], chord:[3,10], swing:.08
+  },
+  {
+    name:'Last Train to Lettuce', bpm:120, roots:[53,50,46,48], voice:'triangle',
+    hook:[[0,16],[6,19],[9,23],[14,21]], answer:[[0,24],[4,21],[7,19],[10,16],[14,14]],
+    bass:[[0,0],[6,7],[8,12],[11,4],[14,7]], kick:[0,8,10], snare:[4,12], hats:[2,5,10,13],
+    chords:[0,7,12], chord:[4,9], swing:.16
   }
-  if (tick % 8 === 4) tone(43, at, .045, 'triangle', .4);
-  if (tick % 4 === 2) tone(89, at, .019, 'square', .035);
+];
+let kitchenScore = kitchenScores[0];
+function kitchenBeat(step, at, duration) {
+  const s = kitchenScore;
+  const tick = step % 16;
+  const bar = Math.floor(step / 16) % 4;
+  const root = s.roots[bar];
+  const when = at + (tick % 2 ? duration * s.swing : 0);
+  const hook = (bar % 2 ? s.answer : s.hook).find(([index]) => index === tick);
+  const bass = s.bass.find(([index]) => index === tick);
+  if (hook) tone(root + hook[1] + 12, when, duration * 1.65, s.voice, s.voice === 'triangle' ? .39 : .105);
+  if (bass) tone(root + bass[1] - 12, when, duration * 2.1, 'triangle', .76);
+  if (s.chords.includes(tick)) {
+    for (const interval of s.chord) tone(root + 12 + interval, when, duration * 1.1, 'square', .055);
+  }
+  if (s.kick.includes(tick)) tone(34, when, .10, 'sine', .85);
+  if (s.snare.includes(tick)) kitchenNoise(when, .085, 1300, .35);
+  if (s.hats.includes(tick)) kitchenNoise(when, .034, 6400, .18);
+}
+let percussionBuffer;
+function kitchenNoise(at, length, cutoff, gain) {
+  if (!percussionBuffer || percussionBuffer.sampleRate !== audioCtx.sampleRate) {
+    percussionBuffer = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate * .12), audioCtx.sampleRate);
+    const data = percussionBuffer.getChannelData(0);
+    let bits = 1;
+    for (let i = 0; i < data.length; i++) {
+      bits = (bits >>> 1) | (((bits ^ (bits >>> 1)) & 1) << 14);
+      data[i] = (bits & 1) ? 1 : -1;
+    }
+  }
+  const source = audioCtx.createBufferSource(), filter = audioCtx.createBiquadFilter(), env = audioCtx.createGain();
+  source.buffer = percussionBuffer;
+  filter.type = 'highpass'; filter.frequency.value = cutoff;
+  env.gain.setValueAtTime(gain, at); env.gain.exponentialRampToValueAtTime(.001, at + length);
+  source.connect(filter); filter.connect(env); env.connect(audioBus);
+  voices.push(source);
+  source.onended = () => {
+    voices = voices.filter(v => v !== source);
+    source.disconnect(); filter.disconnect(); env.disconnect();
+  };
+  source.start(at); source.stop(at + length);
 }
 function kitchenEffect(kind) {
   if (!soundOn || !audioCtx) return;

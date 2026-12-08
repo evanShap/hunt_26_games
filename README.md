@@ -4,7 +4,7 @@ Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt
 
 ## Play the Butter tuning build
 
-Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Hold Space as a pet approaches to see it break pursuit. The kitchen has animated pixel sprites, an original four-bar lounge-pop loop, and cues for slime, landing and lettuce. Adjust volume or mute from the game screen. It loads the same local player names, and saves progress separately from V12.
+Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape. Hold Space as a pet approaches to see it break pursuit. Press Q while sliming to drop onto the nearest platform below. Choose a track under Butter music to switch during play. The kitchen has animated pixel sprites, five selectable original synth tracks, and cues for slime, landing and lettuce. Adjust volume or mute from the game screen. It loads the same local player names, and saves progress separately from V12.
 
 ## Play the reference
 

@@ -28,9 +28,11 @@ const kitchenArt = (() => {
     '.xrrrrrrssssxx.','..xxrrrssxxx...','....xxxxx......'
   ];
   const parakeet = [
-    '......xxxx..','.....xwwwwx.','....xwwwxwwx','....xsswwwgg',
-    '...xssssssx.','..xssssssx..','.xssssssx...','xssssssx....',
-    'xssxxxp.....','xsx.........'
+    '.........xxxxx..','........xwwwwwx.','.......xrxwwxwwx',
+    '......xwrwwwwagx','.....xrrswpwxgg.','....xsrsrswssg..',
+    '...xssrsrswssx..','..xssrsrssssx...','.xssrsrssssx....',
+    '.xsssrssspx.....','xsssx..pp.......','xssx............',
+    'xsx.............'
   ];
   let tuck = 0, facing = 1;
   function snail(x, y, dx, dy, climbing, angle, hidden, dt, time) {
@@ -57,10 +59,12 @@ const kitchenArt = (() => {
     g.translate(Math.round(x), Math.round(y));
     g.scale(flip ? -1 : 1, 1);
     if (feather) {
-      tile(parakeet, -5, -7, {...colors, s: feather});
+      tile(parakeet, -8, -7, {...colors, s: feather, p:'#836698', r:'#454861'});
       rect(-5, beat ? -5 : -1, 6, 2, '#426889');
       rect(-7, beat ? -7 : 1, 4, 2, feather);
     } else {
+      g.translate(0, -1);
+      g.scale(2, 2);
       rect(-13, 0, 6, 1, colors.p);
       rect(-16, beat ? -1 : 1, 4, 1, colors.p);
       tile(mouse, -8, -6);
