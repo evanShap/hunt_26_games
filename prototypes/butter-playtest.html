@@ -89,8 +89,8 @@ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)){e.
 let path,len,pos,elapsed,grace,climb,trail,fall,px,py,awayTime,transition=null,enemyState=[],butterTime=0;
 const paths=[[[0,256,207],[8,69,169],[93,154,169],[177,248,132],[106,158,95],[20,82,63]],[[0,256,207],[10,48,169],[80,127,151],[170,239,174],[189,248,105],[108,151,92],[16,65,118],[8,52,48]],[[0,256,207],[8,43,175],[80,116,153],[150,185,176],[211,250,125],[151,185,89],[81,115,112],[9,42,78],[70,108,48],[158,198,48],[48,78,146],[190,218,88],[218,250,48]]];
 let platform=0,supports=[],slimeAngle=-Math.PI/2;
-const SLIME_LIMITS=[7,6,5];
-const petSpeed = [56, 61, 63];
+const SLIME_LIMIT=8;
+const petSpeed = [56, 58, 60];
 function platformPause() { return 0.8 + Math.random() * 0.8; }
 const slimeFlashSeconds = 2;
 let shellClosed = false;
@@ -146,7 +146,7 @@ function drawButterCatch(dt){
   }
   if(t===1){butterCaught=null;loseRound();}
 }
-function butter(dt){if(transition)return;if(butterCaught){drawButterCatch(dt);return;}elapsed+=dt;grace-=dt;let hide=!!keys.Space,dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),ang=0;let level=progress.butter,SLIME_LIMIT=SLIME_LIMITS[level];if(!keys.ArrowDown)downLandingLatch=false;
+function butter(dt){if(transition)return;if(butterCaught){drawButterCatch(dt);return;}elapsed+=dt;grace-=dt;let hide=!!keys.Space,dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),ang=0;let level=progress.butter;if(!keys.ArrowDown)downLandingLatch=false;
 const wasClimbing=climb, wasFalling=fall;
 const previousGripTime = awayTime;
 const startX = px, startY = py;

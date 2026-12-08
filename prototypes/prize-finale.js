@@ -1,5 +1,6 @@
 // A 384-pixel proscenium. Actors and scenery share stage coordinates;
 // the camera moves independently so the ballroom stays continuous between shots.
+const prizeTiming={extraDance:4.32,crawlStart:17.32,fanfare:34.56,clue:43.04,end:44.6};
 const prizeFilm=(()=>{
   const width=384,height=216;
   const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
@@ -43,10 +44,10 @@ const prizeFilm=(()=>{
   // hidden, and the visible body foreshortens naturally as it rounds the lip.
   function crawl(t){
     if(!animals.naturalWidth)return;
-    const progress=fade(t,13,22);
+    const progress=fade(t,prizeTiming.crawlStart,prizeTiming.clue);
     const center=-2.04+2.60*progress;
-    const frame=cycle[Math.floor(t*3)%cycle.length];
-    const step=(.67+.022*Math.sin(t*3))/128;
+    const frame=cycle[Math.floor(t*1.35)%cycle.length];
+    const step=(.67+.022*Math.sin(t*1.35))/128;
     for(let col=0;col<128;col++){
       const angle=center+(col-64)*step;
       if(angle+step<=-Math.PI/2)continue;
@@ -57,7 +58,8 @@ const prizeFilm=(()=>{
     }
   }
   function render(t){
-    const pull=fade(t,3,9),pan=fade(t,8,14);
+    const cameraTime=t-prizeTiming.extraDance;
+    const pull=fade(cameraTime,3,9),pan=fade(cameraTime,8,14);
     const zoom=2.75-1.54*pull+.17*pan;
     const cx=151+241*pan,cy=143-33*pull+4*pan;
     p.save();p.scale(3,3);p.clearRect(0,0,width,height);p.translate(width/2,height/2);p.scale(zoom,zoom);p.translate(-cx,-cy);
@@ -73,13 +75,22 @@ const prizeFilm=(()=>{
     if(dy>=0){first();second();}else{second();first();}
     if(cup.naturalWidth){
       p.drawImage(cup,332,43,136,128);
-      if(t>=13)crawl(t);
+      if(t>=prizeTiming.crawlStart)crawl(t);
       if(Math.sin(t*2.8)>.42)sparkle(373,51);
     }
     for(let i=0;i<3;i++){
-      const f=(t-4.3-i*.52)/7.6;
+      const f=(cameraTime-4.3-i*.52)/7.6;
       if(f<0||f>1)continue;
       bird(47+410*f,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i>0,t+i*.7);
+    }
+    // Return from the right, between the camera and the trophy bowl.
+    for(let i=0;i<3;i++){
+      const flight=(t-25-i*.68)/6.8;
+      if(flight<0||flight>1)continue;
+      const x=558-340*flight,y=92+i*6-13*Math.sin(flight*2*Math.PI+i*.36);
+      p.save();p.translate(x,y);p.scale(-1.25,1.25);
+      bird(0,0,.22*Math.cos(flight*2*Math.PI+i*.36),i>0,t+i*.7);
+      p.restore();
     }
     for(let i=0;i<30;i++){
       const x=(i*79+11)%575,y=40+(i*43)%107;
@@ -92,19 +103,21 @@ const prizeFilm=(()=>{
   function frame(now){
     if(finished)return;
     const t=Math.max(0,(now-began)/1000);
-    render(Math.min(t,23));
-    if(t>=21.8)$('handoffText').hidden=false;
-    finished=t>=23;
+    render(Math.min(t,prizeTiming.end));
+    if(t>=prizeTiming.clue)$('handoffText').hidden=false;
+    finished=t>=prizeTiming.end;
   }
   return {canvas,start,frame,elapsed:()=>Math.max(0,(performance.now()-began)/1000)};
 })();
 
-// Compose directly against picture: six bars in three, then a climbing victory fanfare.
+// Compose directly against picture: sixteen bars in three, then a climbing victory fanfare.
 function playPrizeFinale(offset=0){
   const start=audioCtx.currentTime+.025-offset;
   const note=(m,t,d,voice,gain)=>{if(t+.03>=offset)tone(m,start+t,d,voice,gain);};
-  const roots=[50,55,52,57,55,57];
-  const melody=[[74,78,81],[83,78,74],[76,79,83],[81,76,73],[79,83,86],[85,81,76]];
+  const roots=[50,55,52,57,55,57,50,54,55,52,57,50,55,52,55,57];
+  const melody=[[74,78,81],[83,78,74],[76,79,83],[81,76,73],[79,83,86],[85,81,76],
+    [78,74,69],[78,81,85],[83,79,74],[79,76,71],[81,76,73],[78,74,69],
+    [74,79,83],[83,79,76],[79,83,86],[85,81,76]];
   roots.forEach((root,bar)=>{
     const t=bar*2.16;
     note(root-12,t,.56,'triangle',.62);
@@ -115,11 +128,11 @@ function playPrizeFinale(offset=0){
   });
   const up=[62,66,69,74,71,74,78,81,73,76,81,85,74,78,81,86];
   up.forEach((pitch,i)=>{
-    const t=12.96+i*.40,gain=.09+i*.009;
+    const t=prizeTiming.fanfare+i*.40,gain=.09+i*.009;
     note(pitch,t,.29,'square',gain);note(pitch-12,t+.075,.23,'triangle',gain+.12);
     if(i%2===0)note([38,43,45,50][Math.floor(i/4)],t,.41,'triangle',.55);
     if(i%4===3 && t>=offset)kitchenNoise(start+t,.08,1700,.20);
   });
-  [81,83,85,86,90,93].forEach((m,i)=>note(m,19.38+i*.29,.24,'square',.20+i*.014));
-  [50,69,78,86].forEach((m,i)=>note(m,21.44+i*.075,1.35-i*.12,i<2?'triangle':'square',i<2?.55:.18));
+  [81,83,85,86,90,93].forEach((m,i)=>note(m,prizeTiming.fanfare+6.42+i*.29,.24,'square',.20+i*.014));
+  [50,69,78,86].forEach((m,i)=>note(m,prizeTiming.clue+i*.075,1.35-i*.12,i<2?'triangle':'square',i<2?.55:.18));
 }
