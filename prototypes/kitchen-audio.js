@@ -32,9 +32,14 @@ const kitchenScores = [
     chords:[0,7,12], chord:[4,9], swing:.16
   }
 ];
-let kitchenScore = kitchenScores[0];
-function kitchenBeat(step, at, duration) {
-  const s = kitchenScore;
+const scoreByName = Object.fromEntries(kitchenScores.map(score => [score.name, score]));
+const sceneScores = {
+  menu: scoreByName['Lantern Circuit'],
+  butter: scoreByName['Last Train to Lettuce'],
+  reactor: scoreByName['Neon Bento'],
+  invaders: scoreByName['Pocket Kaiju']
+};
+function playScoreBeat(s, step, at, duration) {
   const tick = step % 16;
   const bar = Math.floor(step / 16) % 4;
   const root = s.roots[bar];
