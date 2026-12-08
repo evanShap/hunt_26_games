@@ -2,9 +2,9 @@
 
 Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt, two players share a keyboard and pass three mandatory human proficiency tests. Pick any test, take turns after wins and losses, and collect three gold trophies.
 
-## Play the Butter tuning build
+## Play the arcade
 
-Open [the Butter playtest](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape or Council Invaders. In Invaders, clear a Sneed, Snood and Snad wave in each level. A pulse frees a controlled elder from his wandering pod. In Butter, climb to the lettuce. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The menu plays *Lantern Circuit* on load when the browser allows autoplay, or after a click or keypress. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
+Open [Council Bot ’86](prototypes/butter-playtest.html) directly, or open [the served playtest](http://127.0.0.1:8000/butter-playtest.html) using the server command below. Select Butter’s Great Escape or Council Invaders. In Invaders, clear a Sneed, Snood and Snad wave in each level. A pulse frees a controlled elder from his wandering pod. In Butter, climb to the lettuce. Pets roam on their own. Hold Space to shelter when one crosses your path. Press Q while sliming to drop onto the nearest platform below. The kitchen has animated pixel sprites and cues for slime, landing and lettuce. The title menu plays *Council Challenger* on load when the browser allows autoplay, or after a click or keypress. Press GO to hear *Last Train to Lettuce* in Butter, *Neon Bento* in Chromatic Reactor, or *Pocket Kaiju* in Council Invaders. Adjust volume or mute from the menu. It loads the same local player names, and saves progress separately from V12.
 
 ## Play the reference
 
@@ -30,7 +30,7 @@ To personalize turns on your computer, create `prototypes/settings.local.js` alo
 window.huntSettings = { playerNames: ["First player", "Second player"] };
 ```
 
-Reload the page after editing. Player labels are independent of saved course progress.
+Optionally add a `prizeClue` string to the same settings object with your hiding-place clue. After all three games are complete, the Prize menu choice replays the trophy and reveals this text. Reset Progress locks it again. Reload the page after editing. Player labels are independent of saved course progress.
 
 ## Proposed architecture
 

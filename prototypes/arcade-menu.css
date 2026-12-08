@@ -1,0 +1,15 @@
+body:has(#menu:not([hidden])){min-height:92vh;background:radial-gradient(ellipse at 50% 0,#472047 0,transparent 55%),repeating-linear-gradient(125deg,#101120 0 32px,#131524 33px 34px);color:#fff2d3}
+body:has(#menu:not([hidden]))>h1{font:italic 1000 clamp(42px,8vw,104px)/.98 Impact,'Arial Black',sans-serif;letter-spacing:-.035em;margin:clamp(22px,6vh,75px) auto 16px;color:#ffe097;text-shadow:2px 3px #ed8047,4px 6px #a13351,6px 9px #261926}
+body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight:bold}
+#menu{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;max-width:1240px;margin:25px auto}
+#menu .choice{--trim:#93e1af;box-sizing:border-box;flex:1 1 185px;max-width:282px;min-width:0;margin:0;padding:0 0 14px;border:2px solid var(--trim);background:#171927;color:#fff5dd;box-shadow:4px 5px #070912}
+#menu .invaders{--trim:#8bbbf8}#menu .reactor{--trim:#dd9dff}#menu .prize{--trim:#ffd167}
+#menu .choice:hover,#menu .choice:focus-visible{outline:2px solid white;outline-offset:3px;transform:translateY(-3px)}
+.choice canvas{display:block;width:100%;border:0;border-bottom:2px solid var(--trim);image-rendering:pixelated}
+.choice strong,.choice small{display:block;padding:0 11px}.choice strong{font:italic 900 clamp(16px,2vw,24px)/1.2 'Arial Black',sans-serif;margin:12px 0 6px}.choice small{color:var(--trim)}
+#menuSettings:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}#menuSettings label{margin:0}#menuSettings button{font-size:12px}
+#handoff .stage{border-color:#ffce77;background:repeating-linear-gradient(125deg,#241d34 0 24px,#2b213b 24px 27px);box-shadow:0 0 0 6px #191427,9px 10px #913f47}
+#handoffDetail{color:#ffda99}#continueTurn{min-width:130px}
+@media(max-width:540px){#menu .choice{flex-basis:42%;max-width:48%}.choice strong{font-size:16px}}
+#botMark{display:none}body:has(#menu:not([hidden])) #botMark{display:block;width:76px;height:48px;image-rendering:pixelated;border:0;background:transparent;margin:24px auto 0}body:has(#menu:not([hidden]))>h1{margin-top:6px}
+#turnPoster canvas{width:min(180px,46vw);image-rendering:pixelated;border:2px solid #dbab73;margin:0 0 12px}

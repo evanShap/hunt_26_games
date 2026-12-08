@@ -34,7 +34,18 @@ const kitchenScores = [
 ];
 const scoreByName = Object.fromEntries(kitchenScores.map(score => [score.name, score]));
 const sceneScores = {
-  menu: scoreByName['Lantern Circuit'],
+  menu: {
+    name:'Council Challenger', bpm:142, roots:[40,40,43,38], voice:'sawtooth',
+    hook:[[0,12],[3,12],[6,19],[10,15],[14,13]],answer:[[0,19],[2,18],[6,15],[9,12],[14,7]],
+    bass:[[0,0],[2,0],[5,12],[8,0],[10,7],[14,0]], kick:[0,3,8,10,14], snare:[4,12], hats:[2,6,9,14,15],
+    chords:[0,7,12],chord:[0,7],swing:0
+  },
+  start: {
+    name:'Ready Stance', bpm:150, roots:[40,43,38,40], voice:'square',
+    hook:[[0,12],[6,19],[12,24]],answer:[[0,19],[3,15],[8,12],[14,19]],
+    bass:[[0,0],[4,0],[8,12],[14,7]],kick:[0,6,8,14],snare:[4,12,15],hats:[2,6,10,14],
+    chords:[0,8],chord:[0,7],swing:0
+  },
   butter: scoreByName['Last Train to Lettuce'],
   reactor: scoreByName['Neon Bento'],
   invaders: scoreByName['Pocket Kaiju']
