@@ -87,15 +87,15 @@ function kitchenEffect(kind) {
   if (!soundOn || !audioCtx) return;
   if (kind === 'squelch') {
     const at = audioCtx.currentTime;
-    kitchenNoise(at, .09, 860, .14, 290);
-    tone(45, at + .025, .055, 'triangle', .065);
+    kitchenNoise(at, .09, 860, .28, 290);
+    tone(45, at + .025, .055, 'triangle', .13);
     return;
   }
   const softCues = {tuck:[72,65], peek:[67,74], gripWarning:[79,76]};
   if (softCues[kind]) {
     const warning = kind === 'gripWarning';
     softCues[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*(warning ? .105 : .044),
-      warning ? .075 : .06, 'triangle', warning ? .23 : .17));
+      warning ? .075 : .06, 'triangle', warning ? .36 : .27));
     return;
   }
   const notes = {slime:[60,67], landing:[47,40], lettuce:[79,83,88]};
