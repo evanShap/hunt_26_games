@@ -30,7 +30,7 @@ To personalize turns on your computer, create `prototypes/settings.local.js` alo
 window.huntSettings = { playerNames: ["First player", "Second player"] };
 ```
 
-Optionally add a `prizeClue` string to the same settings object with your hiding-place clue. After all three games are complete, the Prize menu choice replays the trophy and reveals this text. Reset Progress locks it again. Reload the page after editing. Player labels are independent of saved course progress.
+Optionally add a `prizeClue` string to the same settings object with your hiding-place clue. After all three games are complete, the Prize menu choice replays the ballroom finale and reveals this text. Reset Progress locks it again. Reload the page after editing. Player labels are independent of saved course progress.
 
 ## Proposed architecture
 

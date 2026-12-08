@@ -42,13 +42,13 @@ function invaderPortrait(species,x,y,time) {
 }
 
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
-let attempts=0, attemptWave=-1, shipHit=null;
+let attempts=0, attemptWave=-1, shipHit=null, clearUntil=0;
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  clearUntil=0;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
 }
@@ -176,6 +176,10 @@ function updateElder(dt,level){
   drawElder(e);
 }
 function invaders(dt){
+  if(clearUntil){
+    if(performance.now()>=clearUntil){clearUntil=0;showClearHandoff();}
+    return;
+  }
   if(shipHit){animateShipHit(dt);return;}
   const wave=progress.invaders,level=Math.floor(wave/3),species=wave%3;
   elapsed+=dt;
@@ -229,12 +233,15 @@ function invaders(dt){
   }
   txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
-  if(collided){takeInvaderHit();animateShipHit(0);return;}
-  if (!aliens.some(a=>a.alive)) {
+  const cleared=!aliens.some(a=>a.alive);
+  if(collided && !cleared){takeInvaderHit();animateShipHit(0);return;}
+  if (cleared) {
     attempts=0;
     if (species===2) {
       progress.invaderSpares=2;
-      advance();
+      progress.invaders++;
+      save();
+      clearUntil=performance.now()+1000;
     } else {
       progress.invaders++;
       save();

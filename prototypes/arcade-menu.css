@@ -15,7 +15,7 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 #turnPoster canvas{width:min(180px,46vw);image-rendering:pixelated;border:2px solid #dbab73;margin:0 0 12px}
 
 #handoff[data-scene=loss]{--accent:#f49a81;--shadow:#733947}
-#handoff[data-scene=win]{--accent:#a4e2b2;--shadow:#356568}
+#handoff[data-scene=win]{--accent:#ffbf86;--shadow:#733947}
 #handoff[data-scene=trophy],#handoff[data-scene=prize]{--accent:#ffd478;--shadow:#994d51}
 #handoff:is([data-scene=loss],[data-scene=win],[data-scene=trophy],[data-scene=prize]) .stage{
   border-color:var(--accent);box-shadow:0 0 0 5px #181525,8px 10px var(--shadow);
@@ -28,3 +28,9 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 #handoff[data-scene=prize] #trophyArt{filter:drop-shadow(0 0 12px #ffba4852)}
 @media(max-height:720px){#handoff .stage{padding:14px 12px}#trophyArt{width:min(225px,46vw)}#handoffTitle{font-size:clamp(32px,7vw,63px)}}
 @media(max-height:500px){#handoff{display:block}#handoff .stage{margin:auto}#trophyArt{width:150px}}
+#handoff[data-scene=prize] .stage{width:min(980px,96vw);padding:10px;background:#181429}
+#handoff[data-scene=prize] #handoffTitle,#handoff[data-scene=prize] #handoffDetail{display:none}
+#prizeFilm{width:100%;height:auto;display:block;border:0;image-rendering:pixelated}
+#handoff[data-scene=prize] #handoffText{margin:10px auto 4px;font-size:clamp(17px,3vw,32px)}
+#handoff[data-scene=prize] #continueTurn{font-size:18px;padding:8px 22px;margin:8px auto 0}
+@media(max-height:720px){#handoff[data-scene=prize] .stage{width:min(96vw,calc((100vh - 145px)*1.7778))}}
