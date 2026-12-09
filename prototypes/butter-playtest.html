@@ -7,7 +7,7 @@ body:has(#c:not([hidden])) #status{margin:3px}
 body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 @media(max-height:650px){body:has(#c:not([hidden]))>h1{display:none}#c{width:min(768px,100%,calc((100vh - 104px)*1.06667))}body:has(#c:not([hidden])) button{margin:2px;padding:5px}}
 @media(max-height:650px){#c{width:min(768px,100%,calc((100vh - 142px)*1.06667))}}
-</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><div id="cleanRibbon" hidden>★ Clean clear ★</div><button id="continueTurn">GO!</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
+</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnShutter" aria-hidden="true" hidden></div><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><div id="cleanRibbon" hidden>★ Clean clear ★</div><button id="continueTurn">GO!</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
 <dialog id="pausePanel" aria-labelledby="pauseTitle"><h2 id="pauseTitle">Paused</h2><button id="resumeGame">Resume</button></dialog>
 <script src="prize-finale.js"></script>
 <script src="arcade-menu.js"></script>
@@ -42,7 +42,7 @@ const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
 // Older saves already own their completed cards; show those seals quietly.
 if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
-function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;progress.prizeChasePending=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   const card=arcadeChoice(k,titles[k],summary,()=>start(k));
@@ -64,7 +64,14 @@ function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(l
   $('menu').append(card);
 }
 if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked)save();
-if(progress.prizeUnlocked)$('menu').append(arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true)));
+if(progress.prizeUnlocked){
+  const card=arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true));
+  if(progress.prizeChasePending){
+    card.classList.add('prizeChase');
+    delete progress.prizeChasePending;save();
+  }
+  $('menu').append(card);
+}
 $('status').textContent='Select your test · '+names[player]+' goes next';
 }
 function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(progress.dirtyRound)delete progress.dirtyRound[k];if(k==='invaders')delete progress.candles;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
@@ -85,6 +92,7 @@ $('handoff').dataset.game=mode;
 $('turnPoster').hidden=false;
 $('turnPoster').replaceChildren(posterFor(mode));
 if(kind!=='start')paintResultBackdrop(mode);
+$('turnShutter').hidden=kind==='start';
 transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent=kind==='start'?"Next is "+names[player]+"'s turn!":names[player]+", you’re up!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
   ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
   : titles[mode].toUpperCase();
@@ -98,7 +106,7 @@ if(kind!=='start'){
   $('handoffDetail').textContent=titles[mode]+' · '+result;
 }
 $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
-function showTrophy(prize=false){showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
+function showTrophy(prize=false){$('turnShutter').hidden=true;showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
   $('handoffText').textContent=window.huntSettings?.prizeClue || 'Your prize is in <todo>!';
@@ -136,8 +144,18 @@ e.vx = direction * speed;}
 e.x+=e.vx*dt;if(e.x<a+8||e.x>b-8){e.x=Math.max(a+8,Math.min(b-8,e.x));e.vx*=-1;}}
 
 function initButter(){slimeBreak=null;wobbleAt=-Infinity;fallStartY=null;landingSplat=null;butterBite=null;butterCaught=null;slimeSoundDistance=0;shellClosed=false;kitchenArt.reset();downLandingLatch=false;path=paths[Math.min(2,progress.butter)];platform=0;supports=buildSupports();slimeAngle=-Math.PI/2;px=12;py=path[0][2];elapsed=0;grace=2;climb=false;trail=[];fall=false;awayTime=0;enemyState=[];let level=progress.butter;let rats=[2,2,2][level],birds=[1,2,3][level];for(let i=0;i<rats+birds;i++){let isRat=i<rats,j=isRat?i:i-rats,k=isRat?1+(j%(path.length-2)):0;let [a,b,y]=path[k];enemyState.push({isRat,k,x:isRat?a+(b-a)*(.25+.5*Math.random()):35+j*45,y:isRat?y-7:55+j*19,vx:(i%2?1:-1)*10,vy:0,turn:0,cooldown:isRat?platformPause():0,phase:j});}}
-function rat(x,y,flip,coat){kitchenArt.pet(x,y,flip,elapsed,null,coat);}
-function bird(x,y,col,flip){kitchenArt.pet(x,y,flip,elapsed,col);}
+function paintPet(e,reaction=0){
+  g.save();g.translate(e.x,e.y);
+  if(e.climbing)g.rotate(path[e.climbing.dest][2]-7<e.y?-Math.PI/2:Math.PI/2);
+  const feather=e.isRat?null:e.phase%3===0?'#67baf0':'#c4c8d2';
+  kitchenArt.pet(0,0,!e.climbing && e.vx<0,elapsed,feather,e.phase,reaction);
+  g.restore();
+}
+function petReaction(e,age,duration){
+  if(age<0 || age>=duration)return 0;
+  const beat=Math.sin(Math.PI*age/duration*(e.isRat?2:1));
+  return beat*beat;
+}
 function drawButterControls() {
   function control(x, y, key, action) {
     rect(x, y, 116, 11, '#202d40');
@@ -204,13 +222,13 @@ function drawButterBite(dt){
   if(f===1){butterBite=null;showClearHandoff();}
 }
 
-function startButterCatch(){
+function startButterCatch(captor){
   markRoundFault(progress.butter);
   save(1-player);
   const kitchen=document.createElement('canvas');
   kitchen.width=c.width;kitchen.height=c.height;
   kitchen.getContext('2d').drawImage(c,0,0);
-  butterCaught={kitchen,time:0};
+  butterCaught={kitchen,captor,time:0};
   kitchenEffect('tuck');
 }
 function drawButterCatch(dt){
@@ -219,6 +237,7 @@ function drawButterCatch(dt){
   const t=Math.min(1,caught.time/.8);
   g.drawImage(caught.kitchen,0,0,256,240);
   rect(0,32,256,182,'rgba(16,14,34,.38)');
+  if(caught.captor)paintPet(caught.captor,petReaction(caught.captor,caught.time,.8));
   const hop=Math.sin(Math.PI*t)*10;
   const y=py-6-hop;
   g.save();
@@ -267,17 +286,19 @@ if(fallStartY!==null && !fall){
 }
 drawSlimeBreak();drawLandingSplat();
 if(climb&&trail.length){let remain=SLIME_LIMIT-awayTime,show=remain>slimeFlashSeconds||Math.floor(elapsed*4)%2===0;if(show){g.strokeStyle=remain>3.5?'#59dc62':remain>2?'#d5c53b':'#f08038';g.lineWidth=4;g.lineCap='round';g.beginPath();trail.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.lineTo(px,py);g.stroke()}rect(172,18,76,5,'#263a34');rect(172,18,76*remain/SLIME_LIMIT,5,remain>3.5?'#59dc62':remain>slimeFlashSeconds?'#e5c14a':show?'#ff9855':'#945937');txt('SLIME '+Math.ceil(remain)+'s',172,15)}
-let caughtByPet=false;
+let captor=null;
 for(let e of enemyState){
 e.turn -= dt;
-if(e.isRat){updateRat(e,dt,level);if(e.climbing){g.save();g.translate(e.x,e.y);g.rotate(path[e.climbing.dest][2]-7<e.y?-Math.PI/2:Math.PI/2);rat(0,0,false,e.phase);g.restore()}else rat(e.x,e.y,e.vx<0,e.phase)}else{if(e.turn<=0){e.turn=[1.6,1.0,.55][level]+Math.random()*.8;const angle = Math.random() * 2 * Math.PI;
+if(e.isRat){updateRat(e,dt,level);}else{if(e.turn<=0){e.turn=[1.6,1.0,.55][level]+Math.random()*.8;const angle = Math.random() * 2 * Math.PI;
 e.vx = Math.cos(angle) * petSpeed[level];
-e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}
+e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}}
 const gap=Math.hypot(sx-e.x,sy-e.y);
-if(hide && !e.nearShell && gap<16){e.nearShell=true;wobbleAt=elapsed;}
+if(hide && !e.nearShell && gap<16){e.nearShell=true;e.noticeAt=elapsed;wobbleAt=elapsed;}
 if(!hide || gap>22)e.nearShell=false;
-if(!hide&&!fall&&grace<=0&&gap<[8,10,11][level])caughtByPet=true;}
-if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);return;}
+if(!captor&&!hide&&!fall&&grace<=0&&gap<[8,10,11][level])captor=e;
+else paintPet(e,hide?.65*petReaction(e,elapsed-(e.noticeAt??-Infinity),.32):0);
+}
+if(captor){drawButterControls();startButterCatch(captor);drawButterCatch(0);return;}
 if(atLettuce){
   const room=document.createElement('canvas');room.width=c.width;room.height=c.height;
   room.getContext('2d').drawImage(c,0,0);
@@ -351,7 +372,12 @@ rc.onpointerdown=e=>{ if(mode!=='reactor'||phase!=='aim') return; drag=true; las
 rc.onpointermove=e=>{ if(!drag||phase!=='aim') return; const a=pointerToAngle(e); rotation=wrapHue(rotation - angNorm(a-lastPointerAngle)*HUE_WINDOW/ARC_SPAN); lastPointerAngle=a; };
 rc.onpointerup=e=>{ drag=false; };
 rc.onpointercancel=e=>{ drag=false; };
-rc.onkeydown=e=>{ if(phase!=='aim') return; if(e.key==='ArrowLeft'){ rotation=wrapHue(rotation+5); e.preventDefault(); } if(e.key==='ArrowRight'){ rotation=wrapHue(rotation-5); e.preventDefault(); } };
+$('reactor').onkeydown=e=>{
+  if(phase!=='aim'||transition||pausedAt!==null)return;
+  if(e.key!=='ArrowLeft' && e.key!=='ArrowRight')return;
+  e.preventDefault();
+  rotation=wrapHue(rotation+(e.key==='ArrowLeft'?6.5:-6.5));
+};
 const missBeatSeconds=.29;
 function reactorGroan(at,pitch){
   const voice=audioCtx.createOscillator(),env=audioCtx.createGain();
@@ -491,7 +517,16 @@ function drawReactor(now){
   rt('REACTOR TIMER',24,25); rt(phase==='aim'?Math.ceil(remaining)+' SEC':phase==='fire'?'FIRING':'LOCKED',616,25,remaining<=5&&phase==='aim'?'#ffb06d':'#9ce0b8',16,'right');
   rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/reactorFuseSeconds:0),8,remaining<=5?'#f7a45d':'#7ed295');
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
-  xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
+  const recoil=t>0 && t<.46 ? Math.round(4*Math.sin(Math.PI*t/.46)) : 0;
+  xs.forEach((x,i)=>{
+    const col=hex(hsv(inputs[i]));
+    rr(x-13,53,26,10,'#8d9aaf');rr(x-5,63-recoil,10,5,'#c8d1dd');
+    reactorArt.crystal(x,104,col);
+    if(t>0){
+      reactorArt.laser(x,68-recoil,x,82,'#fff0a5',Math.min(1,t/.25));
+      reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5)));
+    }
+  });
   const outputPower=phase==='result' && sublevelLost?Math.max(0,1-(t-1.65)*.85):1;
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit && outputPower>.15);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13);

@@ -61,13 +61,13 @@ function invaderPortrait(species,x,y,time,gesture=0) {
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elders;
 const elderCounts=[0,0,1, 0,1,2, 1,2,3];
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
-let hitFlashes=[];
+let hitFlashes=[],firedRadius=-1;
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  firedRadius=-1;hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   const firstGesture=Math.floor(Math.random()*3);
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true,
     gesture:(firstGesture+i)%3,phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20});
@@ -81,7 +81,7 @@ function initInvaders(startX=128){
     cooldown:1.9+i*.55,warning:0,freed:false
   }));
 }
-function drawMenorah(x,litRadius=4) {
+function drawMenorah(x,litRadius=4,flashRadius=-1) {
   const brass='#b7823e', gold='#ffdb7e';
   const flicker=Math.floor(elapsed*8);
   for(let i=-4;i<=4;i++){
@@ -91,8 +91,9 @@ function drawMenorah(x,litRadius=4) {
     rect(wick,top+3,1,join-top-3,gold);
     rect(Math.min(x,wick),join,Math.abs(i)*4+1,2,brass);
     if(Math.abs(i)<=litRadius){
-      rect(wick-1,top-1,3,4,'#ff913b');
-      rect(wick,top-2-((flicker+i)&1),1,5,'#fff2ac');
+      const pulse=Math.abs(i)<=flashRadius;
+      rect(wick-1,top-1,3,4,pulse?'#77edf4':'#ff913b');
+      rect(wick,top-2-((flicker+i)&1),1,5,pulse?'#f2ffff':'#fff2ac');
     }else rect(wick,top+1,1,2,'#634839');
   }
   rect(x-2,200,5,10,gold);
@@ -276,7 +277,7 @@ function invaders(dt){
     for(let i=-pairs;i<=pairs;i++){
       shots.push({x:ship+i*4,y:i===0?185:191});
     }
-    fire=.19;invaderSound('pulse');
+    firedRadius=pairs;fire=.19;invaderSound('pulse');
   }
   offset=Math.sin(elapsed*(.65+level*.15))*19;
   const live=aliens.filter(a=>a.alive);
@@ -349,7 +350,7 @@ function invaders(dt){
     if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9)collided=true;
   }
   bombs=bombs.filter(b=>b.y<240);
-  drawMenorah(ship,progress.candles.pairs);
+  drawMenorah(ship,progress.candles.pairs,fire>.12?firedRadius:-1);
   for(let i=0;i<progress.invaderSpares;i++){
     g.save();
     g.translate(242-i*22,16);

@@ -79,3 +79,23 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
   clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);
   font:bold 16px monospace;letter-spacing:1px;text-transform:uppercase;
 }
+
+@media(prefers-reduced-motion:no-preference){
+  .prizeChase{position:relative}
+  .prizeChase::after{
+    content:'';position:absolute;pointer-events:none;top:0;left:0;
+    width:9px;height:5px;background:#fff4be;box-shadow:0 0 6px 2px #ffc649;
+    offset-path:inset(1px);animation:prizeLap 1.15s linear both;
+  }
+  @keyframes prizeLap{from{offset-distance:0}90%{opacity:1}to{offset-distance:100%;opacity:0}}
+  #turnShutter{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+  #turnShutter::before,#turnShutter::after{
+    content:'';position:absolute;left:0;right:0;height:51%;
+    background:repeating-linear-gradient(#24283d 0 6px,#171b2e 6px 9px);
+    animation:shutterTop .28s steps(7,end) both;
+  }
+  #turnShutter::before{top:0;border-bottom:2px solid var(--game-rim)}
+  #turnShutter::after{bottom:0;border-top:2px solid var(--game-rim);animation-name:shutterBottom}
+  @keyframes shutterTop{to{transform:translateY(-105%)}}
+  @keyframes shutterBottom{to{transform:translateY(105%)}}
+}

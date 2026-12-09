@@ -76,13 +76,18 @@ const kitchenArt = (() => {
     {...colors, r: '#b78555', s: '#dbb382'},
     {...colors, r: '#513024', s: '#855740'}
   ];
-  function pet(x, y, flip, time, feather, coat) {
+  const birdHead=parakeet.slice(0,6).map(row=>row.slice(8));
+  const birdBody=parakeet.map((row,j)=>j<6?row.slice(0,8):row);
+  function pet(x, y, flip, time, feather, coat, reaction=0) {
     const beat = Math.floor(time * (feather ? 7 : 9)) % 2;
     g.save();
     g.translate(Math.round(x), Math.round(y));
     g.scale(flip ? -1 : 1, 1);
     if (feather) {
-      tile(parakeet, -8, -7, {...colors, s: feather, p:'#836698', r:'#454861'});
+      const palette={...colors,s:feather,p:'#836698',r:'#454861'};
+      tile(birdBody,-8,-7,palette);
+      g.save();g.translate(1,-2);g.rotate(reaction*.38);
+      tile(birdHead,-1,-5,palette);g.restore();
       rect(-5, beat ? -5 : -1, 6, 2, '#426889');
       rect(-7, beat ? -7 : 1, 4, 2, feather);
     } else {
@@ -90,7 +95,8 @@ const kitchenArt = (() => {
       g.scale(2, 2);
       rect(-13, 0, 6, 1, colors.p);
       rect(-16, beat ? -1 : 1, 4, 1, colors.p);
-      tile(mouse, -8, -6, ratCoats[coat]);
+      g.save();g.translate(-4,1);g.scale(1+.13*reaction,1-.08*reaction);
+      tile(mouse,-4,-7,ratCoats[coat]);g.restore();
       rect(-5 + beat, 2, 3, 2, colors.p);
       rect(2 - beat, 2, 3, 2, colors.p);
     }
