@@ -64,3 +64,11 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
   #reactor{padding:4px 10px}
   #reactor #reactorCanvas{display:block;margin:auto;box-sizing:border-box;width:min(100%,calc((100dvh - 232px)*1.142857))!important}
 }
+
+.choice{position:relative}
+.cupSeal{position:absolute;right:8px;top:8px;width:40px;height:27px;border:2px solid #f6ce70;
+  background-color:#c49548;background-size:236px 222px;background-position:-98px -41px;
+  box-shadow:2px 2px #46301e;image-rendering:pixelated;pointer-events:none;transform:rotate(-5deg)}
+.cupSeal.stamp{animation:cupStamp .33s ease-out both}
+@keyframes cupStamp{from{opacity:0;transform:scale(1.8) rotate(-15deg)}65%{opacity:1;transform:scale(.9) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.cupSeal.stamp{animation:none}}

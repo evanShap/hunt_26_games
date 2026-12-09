@@ -40,10 +40,28 @@ addEventListener('keydown',e=>{
 });
 const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
+// Older saves already own their completed cards; show those seals quietly.
+if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
 function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
-  $('menu').append(arcadeChoice(k,titles[k],summary,()=>start(k)));
+  const card=arcadeChoice(k,titles[k],summary,()=>start(k));
+  if(progress[k]>=limits[k]){
+    const fresh=!progress.menuSeals.includes(k);
+    const seal=document.createElement('span');
+    seal.className=fresh?'cupSeal stamp':'cupSeal';
+    seal.setAttribute('aria-hidden','true');
+    seal.style.backgroundImage="url('"+k+"-cup.png')";
+    card.append(seal);
+    if(fresh){
+      progress.menuSeals.push(k);save();
+      if(soundOn&&audioCtx){
+        tone(91,audioCtx.currentTime,.085,'triangle',.40);
+        tone(103,audioCtx.currentTime+.018,.11,'sine',.23);
+      }
+    }
+  }
+  $('menu').append(card);
 }
 if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked)save();
 if(progress.prizeUnlocked)$('menu').append(arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true)));
@@ -83,7 +101,7 @@ if(prize){
 }else $('awardCup').src=mode+'-cup.png';
 $('trophyArt').hidden=prize;const art=$('trophyArt');art.style.animation='none';void art.offsetWidth;art.style.animation='';$('continueTurn').textContent='RETURN TO MENU';$('handoff').hidden=false;$('continueTurn').focus();playMusic(prize?'prize':'trophy');}
 $('continueTurn').onclick=()=>{const go=transition?.go;transition=null;keys={};$('handoff').hidden=true;stopTransition();if(go)go();if(mode&&!transition)playMusic(mode);};
-$('back').onclick=menu;$('reset').onclick=()=>{if(confirm('Reset progress for all three games?')){progress={butter:0,invaders:0,reactor:0};player=0;save();menu()}};addEventListener('keydown',e=>{if(pausedAt!==null||!mode||mode==='reactor'||transition||e.target.tagName==='SELECT')return;
+$('back').onclick=menu;$('reset').onclick=()=>{if(confirm('Reset progress for all three games?')){progress={butter:0,invaders:0,reactor:0,menuSeals:[]};player=0;save();menu()}};addEventListener('keydown',e=>{if(pausedAt!==null||!mode||mode==='reactor'||transition||e.target.tagName==='SELECT')return;
 if(mode==='butter' && butterCaught)return;
 if(mode==='butter' && e.code==='KeyQ' && !e.repeat && climb){
   e.preventDefault();
