@@ -152,7 +152,20 @@ function drawElder(e){
   rect(x-8,y+4,4,1,'#48648e');rect(x+4,y+4,4,1,'#48648e');
   const lamp=e.freed?'#76f2b7':e.warning>0?'#fff0a3':'#ff7760';
   rect(x-11,y+7,22,3,'#788fa9');rect(x-5,y+9,10,2,lamp);
-  if(e.freed)txt('FREE',x+11,y+1,lamp);
+  if(e.freed){
+    const age=elapsed-e.freedAt;
+    if(age<.32){
+      for(const side of [-1,1]){
+        const bx=x+side*(3+age*24),by=y+5+age*age*40;
+        rect(bx-2,by,5,1,'#dae7f1');rect(bx+side*2,by-2,1,2,'#738fa6');
+      }
+    }
+    const hand=x+7+(Math.floor(age*9)%2)*2;
+    rect(x+6,y-2,2,5,'#e2dfc9');rect(hand-1,y-5,3,4,'#cf9c77');
+    txt('FREE',x+11,y+1,lamp);
+  }else{
+    rect(x-5,y+5,11,2,'#718195');rect(x-1,y+4,3,3,'#ccab77');
+  }
 }
 function updateElder(e,dt,level){
   if(e.freed){
@@ -225,7 +238,7 @@ function invaders(dt){
     }
     const elder=elders.find(e=>!e.freed&&Math.abs(s.x-e.x)<12&&Math.abs(s.y-e.y)<11);
     if(elder){
-      invaderSound('rescue');elder.freed=true;elder.warning=0;s.y=-20;
+      invaderSound('rescue');elder.freed=true;elder.freedAt=elapsed;elder.warning=0;s.y=-20;
     }
   }
   for(const hit of hitFlashes){
