@@ -173,5 +173,25 @@ const reactorArt = (() => {
       star(rg,x,y,size,'#ffbb37');star(rg,x,y,size*.55,'#fff7be');
     }
   }
-  return {background,crystal,laser,impact,targetFeedback};
+  function victoryGlow(x,y,age,hue){
+    if(age<0)return;
+    rg.save();
+    rg.globalCompositeOperation='lighter';
+    const rise=motion.matches?1:Math.min(1,age*5);
+    const halo=rg.createRadialGradient(x,y,5,x,y,30+rise*16);
+    halo.addColorStop(0,'hsla('+hue+',100%,65%,.58)');
+    halo.addColorStop(1,'hsla('+hue+',100%,55%,0)');
+    rg.fillStyle=halo;rg.fillRect(x-48,y-48,96,96);
+    if(!motion.matches){
+      for(let i=0;i<6;i++){
+        const f=(age-i*.055)/.86;
+        if(f<0||f>=1)continue;
+        rg.globalAlpha=(1-f)*.8;rg.lineWidth=2.5*(1-f)+.5;
+        rg.strokeStyle='hsl('+(hue+i*48)+' 96% 66%)';
+        rg.beginPath();rg.arc(x,y,13+f*78,0,2*Math.PI);rg.stroke();
+      }
+    }
+    rg.restore();
+  }
+  return {background,crystal,laser,impact,targetFeedback,victoryGlow};
 })();

@@ -382,9 +382,14 @@ function revealResult(){
 function drawChargeMeter(age){
   const inResult=phase==='result';
   rr(175,405,290,92,'#100e27eb');
+  const celebrating=inResult && passed && charge===4 && age>=.34;
+  const colors=['#ff87a1','#ffd765','#6bffc5','#a7afff'];
+  if(celebrating){
+    for(let i=0;i<4;i++)reactorArt.victoryGlow(218+i*68,445,age-.34-(3-i)*.055,i*82);
+  }
   for(let i=0;i<4;i++){
     rg.save();rg.translate(218+i*68,445);rg.scale(.77,.77);
-    reactorArt.crystal(0,0,'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
+    reactorArt.crystal(0,0,celebrating?colors[i]:'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
   }
   if(inResult && passed && age<.40){
     const f=Math.min(1,age/.34),end=218+(charge-1)*68;
