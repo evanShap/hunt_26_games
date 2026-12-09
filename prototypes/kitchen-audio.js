@@ -121,7 +121,13 @@ function kitchenEffect(kind) {
       warning ? .075 : .06, 'triangle', warning ? .36 : .27));
     return;
   }
-  if(kind==='lettuce')kitchenNoise(audioCtx.currentTime,.07,2400,.35,950);
+  if(kind==='munch'){
+    const at=audioCtx.currentTime;
+    kitchenNoise(at,.095,3300,.94,780);
+    kitchenNoise(at+.05,.07,1750,.64,440);
+    tone(45,at+.025,.075,'triangle',.32);
+    return;
+  }
   const notes = {slime:[60,67], landing:[47,40], lettuce:[79,83,88]};
   notes[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*.052,
     .09, kind === 'landing' ? 'triangle' : 'square', kind === 'landing' ? .62 : .19));
@@ -130,12 +136,8 @@ function kitchenEffect(kind) {
 // A short signature for the game just cleared, before the handoff score enters.
 function playClearPhrase(game,at){
   if(game==='butter'){
-    for(const [i,beat] of [0,.12,.34].entries()){
-      kitchenNoise(at+beat,.075,2800-i*240,.56,800);
-      tone(60+i*4,at+beat+.03,.09,'triangle',.48);
-    }
-    tone(79,at+.48,.22,'triangle',.48);
-    return .75;
+    [72,76,79].forEach((pitch,i)=>tone(pitch,at+i*.085,i===2?.19:.08,'triangle',.48));
+    return .40;
   }
   if(game==='invaders'){
     for(const [i,pitch] of [62,69,74,78,81].entries()){

@@ -202,6 +202,10 @@ function drawButterBite(dt){
   g.drawImage(bite.room,0,0,256,240);
   g.save();
   const bites=Math.min(3,Math.floor((bite.age+.12)/.52));
+  if(bites>bite.lastBite){
+    bite.lastBite=bites;
+    kitchenEffect('munch');
+  }
   if(bites){
     const eaten=3*bites;
     g.beginPath();g.rect(bite.x-7+(bite.dir>0?eaten:0),bite.y-12,15-eaten,13);g.clip();
@@ -302,7 +306,7 @@ if(captor){drawButterControls();startButterCatch(captor);drawButterCatch(0);retu
 if(atLettuce){
   const room=document.createElement('canvas');room.width=c.width;room.height=c.height;
   room.getContext('2d').drawImage(c,0,0);
-  butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,fromX:sx,fromY:sy,age:0};
+  butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,fromX:sx,fromY:sy,age:0,lastBite:0};
   progress.butter++;save(1-player);kitchenEffect('lettuce');drawButterBite(0);return;
 }
 g.save();
