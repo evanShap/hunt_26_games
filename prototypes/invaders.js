@@ -204,27 +204,38 @@ function updateElder(e,dt,level){
   drawElder(e);
 }
 // Only live Invaders frames advance this clock. Wave initialization leaves it intact.
+function collectCandle(){
+  progress.candles.pairs=Math.min(4,progress.candles.pairs+1);
+  progress.candles.drop=null;
+  invaderSound('candle');
+  save(progress.nextPlayer??player);
+}
 function updateCandleDrop(dt){
   const gear=progress.candles;
   gear.clock+=dt;
-  if(gear.clock>=15){
-    gear.clock-=15;
+  if(gear.clock>=12){
+    gear.clock-=12;
     if(gear.pairs<4)gear.drop={x:22+Math.random()*212,y:33};
   }
   const drop=gear.drop;
   if(!drop)return;
   drop.y+=dt*19;
   if(Math.abs(ship-drop.x)<20 && Math.abs(drop.y-202)<11){
-    gear.pairs=Math.min(4,gear.pairs+1);gear.drop=null;
-    invaderSound('candle');save(progress.nextPlayer??player);return;
+    collectCandle();return;
   }
   if(drop.y>217){gear.drop=null;return;}
   const x=Math.round(drop.x),y=Math.round(drop.y);
-  rect(x-6,y-6,13,13,'#153d45');rect(x-5,y+6,11,1,'#79eccf');
-  for(const dx of [-2,2]){
-    rect(x+dx-1,y-1,2,6,'#ffe2ac');rect(x+dx-1,y-4,2,3,'#ffae47');
-    rect(x+dx,y-5,1,3,'#fff6b0');
-  }
+  g.save();
+  g.beginPath();g.arc(x,y,8,0,2*Math.PI);
+  g.fillStyle='rgba(80,181,212,.25)';g.fill();
+  g.lineWidth=1;g.strokeStyle='#79dbe3';g.stroke();
+  g.beginPath();g.arc(x,y,6.5,3.55,4.65);g.strokeStyle='#eaffff';g.stroke();
+  const sway=Math.round(Math.sin(elapsed*9)*1.5);
+  const tip=Math.floor(elapsed*8)%2;
+  rect(x-3,y,7,3,'#e66934');rect(x-2,y-2,5,6,'#ffa541');
+  rect(x-1+sway,y-4-tip,3,4,'#ffb64e');rect(x+sway,y-5-tip,1,2,'#ffd875');
+  rect(x-1,y,3,4,'#fff0a1');rect(x,y-1,1,2,'#fff6c6');
+  g.restore();
 }
 function invaders(dt){
   if(shipHit){animateShipHit(dt);return;}
@@ -257,15 +268,24 @@ function invaders(dt){
     else{e.y-=dt*34;drawElder(e);}
   }
   elders=elders.filter(e=>e.y>=18);
+  if(!waveExit || species!==2)updateCandleDrop(dt);
   for(const s of shots){
     s.y-=190*dt;drawInvaderShot(s.x,s.y,'pulse');
+    const bubble=progress.candles.drop;
+    if(bubble && Math.hypot(s.x-bubble.x,s.y-bubble.y)<=10){
+      collectCandle();s.y=-20;continue;
+    }
     const hit=live.find(a=>a.alive&&Math.abs(s.x-a.x-offset)<9&&Math.abs(s.y-a.y)<10);
     if(hit){
       invaderSound('deactivate');hit.alive=false;s.y=-20;
       if(!aliens.some(a=>a.alive)){
         waveExit={time:0,x:hit.x+offset,y:hit.y};
         progress.invaders++;
-        if(species===2)progress.invaderSpares=2;
+        if(species===2){
+          progress.invaderSpares=2;
+          progress.candles.pairs=0;
+          progress.candles.drop=null;
+        }
         save(species===2?1-player:player);
       }else hitFlashes.push({x:hit.x+offset,y:hit.y,age:0});
       continue;
@@ -301,7 +321,6 @@ function invaders(dt){
     if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9)collided=true;
   }
   bombs=bombs.filter(b=>b.y<240);
-  updateCandleDrop(dt);
   drawMenorah(ship,progress.candles.pairs);
   for(let i=0;i<progress.invaderSpares;i++){
     g.save();
