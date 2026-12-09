@@ -41,7 +41,8 @@ function invaderPortrait(species,x,y,time) {
   }
 }
 
-let ship, aliens, shots, bombs, fire, enemyFire, offset, elder;
+let ship, aliens, shots, bombs, fire, enemyFire, offset, elders;
+const elderCounts=[0,0,1, 0,1,2, 1,2,3];
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
 let hitFlashes=[];
 function initInvaders(startX=128){
@@ -51,7 +52,11 @@ function initInvaders(startX=128){
   attemptWave=wave;
   hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
-  elder=Math.random()<.4 ? {x:128,y:46,vx:0,vy:0,turn:0,cooldown:1.9,warning:0,freed:false} : null;
+  const count=elderCounts[wave];
+  elders=Array.from({length:count},(_,i)=>({
+    x:256*(i+1)/(count+1),y:46,vx:0,vy:0,turn:0,
+    cooldown:1.9+i*.55,warning:0,freed:false
+  }));
 }
 function drawMenorah(x) {
   const brass='#b7823e', gold='#ffdb7e';
@@ -129,7 +134,7 @@ function animateShipHit(dt){
   shipHit=null;
   if(hit.spare){
     ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
-    if(elder){elder.warning=0;elder.cooldown=1.9;}
+    elders.forEach((e,i)=>{e.warning=0;e.cooldown=1.9+i*.55;});
     invaderSound('spare');
   }else{
     loseRound();
@@ -149,12 +154,10 @@ function drawElder(e){
   rect(x-11,y+7,22,3,'#788fa9');rect(x-5,y+9,10,2,lamp);
   if(e.freed)txt('FREE',x+11,y+1,lamp);
 }
-function updateElder(dt,level){
-  if(!elder)return;
-  const e=elder;
+function updateElder(e,dt,level){
   if(e.freed){
     e.y-=dt*34;
-    if(e.y<18){elder=null;return;}
+    if(e.y<18)return;
   }else{
     e.turn-=dt;
     if(e.turn<=0){
@@ -202,8 +205,11 @@ function invaders(dt){
   bg();
   for(let i=0;i<45;i++)rect((i*73)%256,35+(i*37)%178,1,1,'#7888ab');
   for(const a of live)invaderPortrait(species,a.x+offset,a.y,elapsed+a.x);
-  if(!waveExit)updateElder(dt,level);
-  else if(elder){elder.y-=dt*34;drawElder(elder);}
+  for(const e of elders){
+    if(!waveExit)updateElder(e,dt,level);
+    else{e.y-=dt*34;drawElder(e);}
+  }
+  elders=elders.filter(e=>e.y>=18);
   for(const s of shots){
     s.y-=190*dt;drawInvaderShot(s.x,s.y,'pulse');
     const hit=live.find(a=>a.alive&&Math.abs(s.x-a.x-offset)<9&&Math.abs(s.y-a.y)<10);
@@ -217,7 +223,8 @@ function invaders(dt){
       }else hitFlashes.push({x:hit.x+offset,y:hit.y,age:0});
       continue;
     }
-    if(elder&&!elder.freed&&Math.abs(s.x-elder.x)<12&&Math.abs(s.y-elder.y)<11){
+    const elder=elders.find(e=>!e.freed&&Math.abs(s.x-e.x)<12&&Math.abs(s.y-e.y)<11);
+    if(elder){
       invaderSound('rescue');elder.freed=true;elder.warning=0;s.y=-20;
     }
   }

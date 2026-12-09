@@ -1,6 +1,6 @@
 // A 384-pixel proscenium. Actors and scenery share stage coordinates;
 // the camera moves independently so the ballroom stays continuous between shots.
-const prizeTiming={extraDance:4.32,crawlStart:17.32,fanfare:34.56,clue:43.04,end:44.6};
+const prizeTiming={extraDance:4.32,crawlStart:13,fanfare:30.24,clue:38.72,end:40.28};
 const prizeFilm=(()=>{
   const width=384,height=216;
   const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
@@ -110,13 +110,13 @@ const prizeFilm=(()=>{
   return {canvas,start,frame,elapsed:()=>Math.max(0,(performance.now()-began)/1000)};
 })();
 
-// Compose directly against picture: sixteen bars in three, then a climbing victory fanfare.
+// Compose directly against picture: fourteen bars in three, then a climbing victory fanfare.
 function playPrizeFinale(offset=0){
   const start=audioCtx.currentTime+.025-offset;
   const note=(m,t,d,voice,gain)=>{if(t+.03>=offset)tone(m,start+t,d,voice,gain);};
-  const roots=[50,55,52,57,55,57,50,54,55,52,57,50,55,52,55,57];
+  const roots=[50,55,52,57,55,57,55,52,57,50,55,52,55,57];
   const melody=[[74,78,81],[83,78,74],[76,79,83],[81,76,73],[79,83,86],[85,81,76],
-    [78,74,69],[78,81,85],[83,79,74],[79,76,71],[81,76,73],[78,74,69],
+    [83,79,74],[79,76,71],[81,76,73],[78,74,69],
     [74,79,83],[83,79,76],[79,83,86],[85,81,76]];
   roots.forEach((root,bar)=>{
     const t=bar*2.16;

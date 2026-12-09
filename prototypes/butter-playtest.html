@@ -38,7 +38,9 @@ addEventListener('keydown',e=>{
     document.querySelector('#menu .prize').focus();
   }
 });
-const limits={butter:3,invaders:9,reactor:4};function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+const limits={butter:3,invaders:9,reactor:3};
+progress.reactor=Math.min(progress.reactor,limits.reactor);
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   $('menu').append(arcadeChoice(k,titles[k],summary,()=>start(k)));
@@ -47,7 +49,7 @@ if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked
 if(progress.prizeUnlocked)$('menu').append(arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true)));
 $('status').textContent='Select your test · '+names[player]+' goes next';
 }
-function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
+function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
 function initCurrent(retry=false){if(mode==='butter')initButter();if(mode==='invaders')initInvaders();if(mode==='reactor')initReactor(retry)}
 function advance(){progress[mode]++;showClearHandoff();}
 function showClearHandoff(){swap();if(progress[mode]>=limits[mode])showTrophy();else showTurn('win',()=>initCurrent());}
@@ -58,7 +60,7 @@ $('turnPoster').hidden=false;
 $('turnPoster').replaceChildren(posterFor(mode));
 if(kind!=='start')paintResultBackdrop(mode);
 transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent=kind==='start'?"Next is "+names[player]+"'s turn!":names[player]+", you’re up!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
-  ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+' · Pulse the pod to free the elder'
+  ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
   : titles[mode].toUpperCase();
 if(kind!=='start'){
   const cleared=kind==='win';
@@ -202,8 +204,7 @@ function rt(t,x,y,col='#e9e2c5',size=14,align='left'){rg.fillStyle=col;rg.font=`
 const reactorLevels=[
   {centers:[30,95,175,245,330], gaps:[12,18,24,30], widths:[38,36,34,32]},
   {centers:[30,88,168,230,308], gaps:[34,40,46,52], widths:[30,28,26,24]},
-  {centers:[45,108,170,238,310], gaps:[56,62,68,74], widths:[23,22,20,18]},
-  {centers:[55,122.5,185,252.5,335], gaps:[78,84,90,96], widths:[17.5,16,14,12]}
+  {centers:[45,108,170,238,310], gaps:[56,62,68,74], widths:[23,22,20,18]}
 ];
 function mixHue(list){
   const sum=[0,0,0];
@@ -223,20 +224,20 @@ function currentOutput(){ return huePoint(targetHue) }
 function pointerToAngle(e){ const b=rc.getBoundingClientRect(); const x=(e.clientX-b.left)*640/b.width, y=(e.clientY-b.top)*560/b.height; return Math.atan2(y-ARC_CY,x-ARC_CX); }
 function initReactor(){
   roundIndex=progress.reactor;
-  if(!progress.reactorRecipe)progress.reactorRecipe=[0,0,0,0];
+  if(!progress.reactorRecipe)progress.reactorRecipe=Array(limits.reactor).fill(0);
   charge=progress.reactorCharge??1;
   if(charge===0 && !progress.reactorEmptyPlayable)charge=1;
   // Keep the aiming and result frames of this shot on the same boundary.
   const level=reactorLevels[roundIndex], recipe=progress.reactorRecipe[roundIndex];
   const center=level.centers[recipe];
-  const gap=level.gaps[charge]+(roundIndex===3 && recipe%2===1 ? 5 : 0);
+  const gap=level.gaps[charge];
   inputs=[wrapHue(center-gap/2),wrapHue(center+gap/2)];
   targetHue=mixHue(inputs);
   wedgeRadius=level.widths[charge];
   sublevelLost=false;drag=false;
   rotation=Math.random()*360;
   passed=false; phase='aim'; deadline=performance.now()+reactorFuseSeconds*1000;
-  $('round').textContent=`ROUND ${roundIndex+1}/4 • ${inputs.length} CRYSTALS`;
+  $('round').textContent=`ROUND ${roundIndex+1}/${limits.reactor} • ${inputs.length} CRYSTALS`;
   $('submit').disabled=false; $('reactorNext').hidden=true;
   $('feedback').textContent='Spin the color arc so the mixed output lands inside the fixed wedge.';
   rc.focus({preventScroll:true});
@@ -373,7 +374,7 @@ $('spinRight').onclick=()=>{ if(phase==='aim') rotation=wrapHue(rotation-10); };
 $('submit').onclick=fireReactor;
 $('reactorNext').onclick=()=>{
   if(phase!=='result'||transition)return;
-  if(charge===4){swap();if(progress.reactor>=4)showTrophy();else showTurn('win',initReactor);}
+  if(charge===4){swap();if(progress.reactor>=limits.reactor)showTrophy();else showTurn('win',initReactor);}
   else {
     if(sublevelLost)loseRound();
     else initReactor();
