@@ -44,13 +44,13 @@ function invaderPortrait(species,x,y,time) {
 let ship, aliens, shots, bombs, fire, enemyFire, offset, elders;
 const elderCounts=[0,0,1, 0,1,2, 1,2,3];
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
-let hitFlashes=[];
+let hitFlashes=[],relitAt=-Infinity;
 function initInvaders(startX=128){
   const wave=progress.invaders, level=Math.floor(wave/3);
   if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  hitFlashes=[];relitAt=-Infinity;waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
   const count=elderCounts[wave];
   elders=Array.from({length:count},(_,i)=>({
@@ -58,7 +58,7 @@ function initInvaders(startX=128){
     cooldown:1.9+i*.55,warning:0,freed:false
   }));
 }
-function drawMenorah(x) {
+function drawMenorah(x,litRadius=4) {
   const brass='#b7823e', gold='#ffdb7e';
   const flicker=Math.floor(elapsed*8);
   for(let i=-4;i<=4;i++){
@@ -67,8 +67,10 @@ function drawMenorah(x) {
     rect(wick-1,top+3,3,join-top-3,brass);
     rect(wick,top+3,1,join-top-3,gold);
     rect(Math.min(x,wick),join,Math.abs(i)*4+1,2,brass);
-    rect(wick-1,top-1,3,4,'#ff913b');
-    rect(wick,top-2-((flicker+i)&1),1,5,'#fff2ac');
+    if(Math.abs(i)<=litRadius){
+      rect(wick-1,top-1,3,4,'#ff913b');
+      rect(wick,top-2-((flicker+i)&1),1,5,'#fff2ac');
+    }else rect(wick,top+1,1,2,'#634839');
   }
   rect(x-2,200,5,10,gold);
   rect(x-7,207,15,4,'#9e633b');
@@ -122,6 +124,12 @@ function animateShipHit(dt){
   const hit=shipHit;
   hit.time+=dt;
   g.drawImage(hit.snapshot,0,0,256,240);
+  if(hit.spare){
+    const x=242-progress.invaderSpares*22;
+    rect(x-10,6,21,18,'#11141a');
+    g.save();g.translate(x,16);g.scale(.5,.5);g.translate(0,-200);
+    g.globalAlpha=.48;drawMenorah(0,-1);g.restore();
+  }
   g.save();
   g.globalAlpha=.55+.45*Math.cos(hit.time*Math.PI*6);
   drawMenorah(ship);
@@ -133,7 +141,7 @@ function animateShipHit(dt){
   if(hit.time<.68)return;
   shipHit=null;
   if(hit.spare){
-    ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
+    relitAt=elapsed;ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
     elders.forEach((e,i)=>{e.warning=0;e.cooldown=1.9+i*.55;});
     invaderSound('spare');
   }else{
@@ -267,7 +275,7 @@ function invaders(dt){
     if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9)collided=true;
   }
   bombs=bombs.filter(b=>b.y<240);
-  drawMenorah(ship);
+  drawMenorah(ship,Math.min(4,Math.floor((elapsed-relitAt)/.075)));
   for(let i=0;i<progress.invaderSpares;i++){
     g.save();
     g.translate(242-i*22,16);
