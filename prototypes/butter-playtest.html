@@ -165,7 +165,10 @@ function drawButterBite(dt){
   kitchenArt.lettuce(bite.x,bite.y,elapsed);
   g.restore();
   const reach=Math.sin(Math.PI*f)*3;
-  kitchenArt.snail(bite.x-bite.dir*(10-reach),bite.y-6,bite.dir,0,false,0,false,dt,elapsed);
+  const settle=Math.min(1,f*3);
+  const x=bite.fromX+(bite.x-bite.dir*(10-reach)-bite.fromX)*settle;
+  const y=bite.fromY+(bite.y-6-bite.fromY)*settle;
+  kitchenArt.snail(x,y,bite.dir,0,false,0,false,dt,elapsed);
   if(f>.32){
     const t=(f-.32)/.68;
     for(let i=0;i<3;i++)rect(bite.x+(i-1)*7*t,bite.y-5-(2+i)*Math.sin(Math.PI*t),2,1,'#a5df69');
@@ -225,7 +228,9 @@ if (climb && !hide) {
 if (!wasClimbing && climb) kitchenEffect('slime');
 if ((wasClimbing || wasFalling) && !fall && !climb) kitchenEffect('landing');
 kitchenArt.room();
-for(let q of supports){rect(q.x-3,q.y1+5,6,q.y2-q.y1-5,'#79563b');rect(q.x-2,q.y1+5,2,q.y2-q.y1-5,'#b58b56');}for(let [a,b,y] of path){rect(a,y,b-a,7,'#79563b');rect(a,y,b-a,3,'#d4a56b');for(let x=a+4;x<b-3;x+=12)rect(x,y+4,5,1,'#9d7348');}let end=path.at(-1),ex=(end[0]+end[1])/2;const atLettuce=!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10;
+for(let q of supports){rect(q.x-3,q.y1+5,6,q.y2-q.y1-5,'#79563b');rect(q.x-2,q.y1+5,2,q.y2-q.y1-5,'#b58b56');}for(let [a,b,y] of path){rect(a,y,b-a,7,'#79563b');rect(a,y,b-a,3,'#d4a56b');for(let x=a+4;x<b-3;x+=12)rect(x,y+4,5,1,'#9d7348');}let end=path.at(-1),ex=(end[0]+end[1])/2;const onGoalShelf=!climb && !fall && platform===path.length-1 && Math.abs(px-ex)<10;
+const touchingLeaf=climb && !hide && !fall && Math.hypot(sx-ex,sy-(end[2]-5))<=10;
+const atLettuce=onGoalShelf||touchingLeaf;
 if(!atLettuce)kitchenArt.lettuce(ex,end[2],elapsed);
 if(fallStartY!==null && !fall){
   landingSplat={x:px,y:py,at:elapsed,spread:4+Math.min(12,(py-fallStartY)*.12)};
@@ -243,7 +248,7 @@ if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);retur
 if(atLettuce){
   const room=document.createElement('canvas');room.width=c.width;room.height=c.height;
   room.getContext('2d').drawImage(c,0,0);
-  butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,age:0};
+  butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,fromX:sx,fromY:sy,age:0};
   progress.butter++;save(1-player);kitchenEffect('lettuce');drawButterBite(0);return;
 }
 kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();}
