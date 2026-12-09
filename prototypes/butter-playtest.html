@@ -558,9 +558,11 @@ function stopTransition(){if(audioTimer!==null){clearInterval(audioTimer);audioT
 function playMusic(kind){stopTransition();currentTheme=kind;if(!soundOn)return;
 unlockAudio();if(!audioCtx)return;
 if(kind==='prize'){playPrizeFinale(prizeFilm.elapsed());return;}
-if(arcadeStings[kind]){playArcadeSting(arcadeStings[kind]);return;}
+const start=audioCtx.currentTime+.025;
+const intro=kind==='win'||kind==='trophy'?playClearPhrase(mode,start):0;
+if(arcadeStings[kind]){playArcadeSting(arcadeStings[kind],start+intro);return;}
 const score=sceneScores[kind], step=60/score.bpm/4;
-let i=0,next=audioCtx.currentTime+.035;
+let i=0,next=start+intro;
 function schedule(){
   if(!soundOn||!audioCtx)return;
   next=Math.max(next,audioCtx.currentTime);

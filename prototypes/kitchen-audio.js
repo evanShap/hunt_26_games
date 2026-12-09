@@ -127,6 +127,32 @@ function kitchenEffect(kind) {
     .09, kind === 'landing' ? 'triangle' : 'square', kind === 'landing' ? .62 : .19));
 }
 
+// A short signature for the game just cleared, before the handoff score enters.
+function playClearPhrase(game,at){
+  if(game==='butter'){
+    for(const [i,beat] of [0,.12,.34].entries()){
+      kitchenNoise(at+beat,.075,2800-i*240,.56,800);
+      tone(60+i*4,at+beat+.03,.09,'triangle',.48);
+    }
+    tone(79,at+.48,.22,'triangle',.48);
+    return .75;
+  }
+  if(game==='invaders'){
+    for(const [i,pitch] of [62,69,74,78,81].entries()){
+      const beat=[0,.10,.20,.38,.52][i];
+      tone(pitch,at+beat,i===4?.22:.08,'square',.21);
+      tone(pitch-24,at+beat,.12,'triangle',.44);
+    }
+    return .80;
+  }
+  for(const [i,pitch] of [74,78,81,85].entries()){
+    const strike=at+i*.13;
+    tone(pitch,strike,.36,'sine',.62);
+    tone(pitch+19,strike,.12,'triangle',.22);
+  }
+  return .84;
+}
+
 // One-shot fanfares. Each note is [sixteenth, pitch, length in sixteenths].
 const arcadeStings = {
   trophy: {
@@ -134,8 +160,8 @@ const arcadeStings = {
     bass:[[0,48,3],[4,52,3],[8,53,3],[12,55,2],[14,48,5]], kick:[0,4,8,14], snare:[3,7,11,12,13]
   }
 };
-function playArcadeSting(cue){
-  const start=audioCtx.currentTime+.02, step=60/cue.bpm/4;
+function playArcadeSting(cue,start){
+  const step=60/cue.bpm/4;
   for(const [beat,pitch,length] of cue.lead)tone(pitch,start+beat*step,length*step,'square',.17);
   for(const [beat,pitch,length] of cue.bass)tone(pitch,start+beat*step,length*step,'triangle',.64);
   for(const beat of cue.kick)tone(33,start+beat*step,.11,'sine',.85);

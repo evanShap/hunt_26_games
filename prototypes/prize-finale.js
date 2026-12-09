@@ -1,6 +1,6 @@
 // A 384-pixel proscenium. Actors and scenery share stage coordinates;
 // the camera moves independently so the ballroom stays continuous between shots.
-const prizeTiming={extraDance:4.32,crawlStart:13,fanfare:30.24,clue:38.72,end:40.28};
+const prizeTiming={extraDance:4.32,crawlStart:10,fanfare:30.24,clue:38.72,end:40.28};
 const prizeFilm=(()=>{
   const width=384,height=216;
   const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
@@ -41,22 +41,24 @@ const prizeFilm=(()=>{
     animal(silver?4:1,cycle[Math.floor(t*8)%cycle.length],-20,-16,28,31.5);
     p.restore();
   }
-  // Wrap each column of the dorsal sprite around the cup. The far half is
-  // hidden, and the visible body foreshortens naturally as it rounds the lip.
-  function crawl(t){
-    if(!animals.naturalWidth)return;
-    const progress=fade(t,prizeTiming.crawlStart,prizeTiming.clue);
-    const center=-2.04+2.60*progress;
+  // Draw the back portion under the cup, then the leading portion over its face.
+  // Both pieces share one pose, so the shell stays whole as it rounds the rim.
+  function crawl(t,front){
+    if(!animals.naturalWidth || t<prizeTiming.crawlStart)return;
+    const age=t-prizeTiming.crawlStart;
+    const turn=fade(age,4.6,8.4);
+    const across=fade(t,prizeTiming.crawlStart+4.8,prizeTiming.clue);
+    const x=363-14*fade(age,0,5.2)+76*across;
+    const y=73-3*Math.sin(across*Math.PI);
+    const width=(14+21*turn)*(1+.025*Math.sin(t*1.35));
+    const split=Math.round(128*(1-turn));
+    const first=front?split:0, count=front?128-split:split;
+    if(!count)return;
     const frame=cycle[Math.floor(t*1.35)%cycle.length];
-    const step=(.67+.022*Math.sin(t*1.35))/128;
-    for(let col=0;col<128;col++){
-      const angle=center+(col-64)*step;
-      if(angle+step<=-Math.PI/2)continue;
-      const x=400+45*Math.sin(Math.max(-Math.PI/2,angle));
-      const nextX=400+45*Math.sin(angle+step);
-      const y=73-4*Math.cos(angle)+3*Math.sin(angle*2);
-      p.drawImage(animals,128*frame+col,288,1,144,x,y-19,nextX-x+.06,38);
-    }
+    p.save();p.translate(x,y);p.rotate(-.16*(1-turn));
+    p.drawImage(animals,frame*128+first,288,count,144,
+      (first/128-.5)*width,-19,count/128*width,38);
+    p.restore();
   }
   function render(t){
     const cameraTime=t-prizeTiming.extraDance;
@@ -79,8 +81,9 @@ const prizeFilm=(()=>{
     p.fillRect(132,166,38,1.5);p.fillRect(137,167.5,28,1);
     if(dy>=0){first();second();}else{second();first();}
     if(cup.naturalWidth){
+      crawl(t,false);
       p.drawImage(cup,332,43,136,128);
-      if(t>=prizeTiming.crawlStart)crawl(t);
+      crawl(t,true);
       if(Math.sin(t*2.8)>.42)sparkle(373,51);
     }
     for(let i=0;i<3;i++){

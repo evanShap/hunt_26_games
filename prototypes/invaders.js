@@ -71,7 +71,10 @@ function initInvaders(startX=128){
   const firstGesture=Math.floor(Math.random()*3);
   for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true,
     gesture:(firstGesture+i)%3,phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20});
-  progress.candles??={pairs:0,clock:0,drop:null};
+  const gear=progress.candles??={pairs:0,clock:0};
+  gear.drops??=gear.drop?[gear.drop]:[];
+  delete gear.drop;
+  gear.interval??=candleInterval();
   const count=elderCounts[wave];
   elders=Array.from({length:count},(_,i)=>({
     x:256*(i+1)/(count+1),y:46,vx:0,vy:0,turn:0,
@@ -224,26 +227,31 @@ function updateElder(e,dt,level){
   drawElder(e);
 }
 // Only live Invaders frames advance this clock. Wave initialization leaves it intact.
-function collectCandle(){
+function candleInterval(){return 5+Math.random()*5;}
+function collectCandle(drop){
   progress.candles.pairs=Math.min(4,progress.candles.pairs+1);
-  progress.candles.drop=null;
+  progress.candles.drops=progress.candles.drops.filter(other=>other!==drop && progress.candles.pairs<4);
   invaderSound('candle');
   save(progress.nextPlayer??player);
 }
 function updateCandleDrop(dt){
   const gear=progress.candles;
   gear.clock+=dt;
-  if(gear.clock>=12){
-    gear.clock-=12;
-    if(gear.pairs<4)gear.drop={x:22+Math.random()*212,y:33};
+  if(gear.clock>=gear.interval){
+    gear.clock-=gear.interval;
+    gear.interval=candleInterval();
+    if(gear.pairs<4)gear.drops.push({x:22+Math.random()*212,y:33});
   }
-  const drop=gear.drop;
-  if(!drop)return;
-  drop.y+=dt*19;
-  if(Math.abs(ship-drop.x)<20 && Math.abs(drop.y-202)<11){
-    collectCandle();return;
+  for(const drop of gear.drops){
+    drop.y+=dt*19;
+    if(Math.abs(ship-drop.x)<20 && Math.abs(drop.y-202)<11){
+      collectCandle(drop);
+      if(gear.pairs===4)break;
+    }else if(drop.y<=217)drawCandleDrop(drop);
   }
-  if(drop.y>217){gear.drop=null;return;}
+  gear.drops=gear.drops.filter(drop=>drop.y<=217);
+}
+function drawCandleDrop(drop){
   const x=Math.round(drop.x),y=Math.round(drop.y);
   g.save();
   g.beginPath();g.arc(x,y,8,0,2*Math.PI);
@@ -291,9 +299,9 @@ function invaders(dt){
   if(!waveExit || species!==2)updateCandleDrop(dt);
   for(const s of shots){
     s.y-=190*dt;drawInvaderShot(s.x,s.y,'pulse');
-    const bubble=progress.candles.drop;
-    if(bubble && Math.hypot(s.x-bubble.x,s.y-bubble.y)<=10){
-      collectCandle();s.y=-20;continue;
+    const bubble=progress.candles.drops.find(drop=>Math.hypot(s.x-drop.x,s.y-drop.y)<=10);
+    if(bubble){
+      collectCandle(bubble);s.y=-20;continue;
     }
     const hit=live.find(a=>a.alive&&Math.abs(s.x-a.x-offset)<9&&Math.abs(s.y-a.y)<10);
     if(hit){
@@ -304,7 +312,7 @@ function invaders(dt){
         if(species===2){
           progress.invaderSpares=2;
           progress.candles.pairs=0;
-          progress.candles.drop=null;
+          progress.candles.drops=[];
         }
         save(species===2?1-player:player);
       }else hitFlashes.push({x:hit.x+offset,y:hit.y,age:0});
