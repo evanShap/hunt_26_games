@@ -336,11 +336,21 @@ function revealResult(){
   $('reactorNext').textContent=charge===4?'LEVEL COMPLETE':sublevelLost?'RETRY LEVEL':'NEXT MIX';
   $('reactorNext').hidden=false;
 }
-function drawChargeMeter(){
+function drawChargeMeter(age){
+  const inResult=phase==='result';
   rr(199,415,242,75,'#100e27eb');
   for(let i=0;i<4;i++){
     rg.save();rg.translate(245+i*50,450);rg.scale(.47,.47);
-    reactorArt.crystal(0,0,'#80f7ec',i<charge);rg.restore();
+    reactorArt.crystal(0,0,'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
+  }
+  if(inResult && passed && age<.40){
+    const f=Math.min(1,age/.34),end=245+(charge-1)*50;
+    const x=320+(end-320)*f,y=ARC_CY-ARC_R+(450-ARC_CY+ARC_R)*f-38*Math.sin(Math.PI*f);
+    rg.save();rg.shadowColor='#ffb526';rg.shadowBlur=8;
+    rr(x-6,y-1,13,3,'#ffd258');rr(x-1,y-6,3,13,'#fff4be');rg.restore();
+  }else if(inResult && !passed && !sublevelLost && age<.28){
+    const x=245+charge*50,f=age/.28;
+    for(let i=0;i<5;i++)rr(x+(i-2)*(2+5*f),447-Math.sin(Math.PI*f)*(8+i%3*4),2,3,'#ff625c');
   }
   rt('CHARGE  '+charge+' / 4',320,481,'#e5dfeb',12,'center');
 }
@@ -383,7 +393,7 @@ function drawReactor(now){
   reactorArt.crystal(320,210,hex(hsv(targetHue)),lit);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13);
   drawArcDomain(Math.max(0,(t-1.65)*.5));
-  drawChargeMeter();
+  drawChargeMeter(Math.max(0,(t-1.65)*.5));
   if(lit){
     const out=currentOutput(), col=hex(hsv(targetHue));
     const endX=out.visible ? out.x : out.distance<0 ? 0 : rc.width;
