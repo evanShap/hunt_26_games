@@ -81,13 +81,27 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 }
 
 @media(prefers-reduced-motion:no-preference){
-  .prizeChase{position:relative}
-  .prizeChase::after{
+  #menu .prize{position:relative}
+  #menu .prize::after{
     content:'';position:absolute;pointer-events:none;top:0;left:0;
     width:9px;height:5px;background:#fff4be;box-shadow:0 0 6px 2px #ffc649;
-    offset-path:inset(1px);animation:prizeLap 1.15s linear both;
+    offset-path:inset(1px);animation:prizeLap 1.8s linear infinite;
   }
-  @keyframes prizeLap{from{offset-distance:0}90%{opacity:1}to{offset-distance:100%;opacity:0}}
+  @keyframes prizeLap{to{offset-distance:100%}}
+  .prizeSparkles{position:absolute;inset:0;pointer-events:none}
+  .prizeSparkles::before,.prizeSparkles::after{
+    content:'';position:absolute;width:11px;height:11px;
+    background:linear-gradient(#fff5c7,#fff5c7) center/3px 100% no-repeat,
+      linear-gradient(#ffda78,#ffda78) center/100% 3px no-repeat;
+    filter:drop-shadow(0 0 2px #ffc64d);
+    animation:prizeTwinkle 2.3s ease-in-out infinite;
+  }
+  .prizeSparkles::before{left:12%;top:-5px}
+  .prizeSparkles::after{right:-5px;bottom:17%;animation-delay:-1.1s}
+  @keyframes prizeTwinkle{
+    0%,42%,100%{opacity:0;transform:scale(.3)}
+    20%{opacity:1;transform:scale(1)}
+  }
   #turnShutter{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
   #turnShutter::before,#turnShutter::after{
     content:'';position:absolute;left:0;right:0;height:51%;

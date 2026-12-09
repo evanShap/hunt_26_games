@@ -42,7 +42,7 @@ const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
 // Older saves already own their completed cards; show those seals quietly.
 if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
-function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;progress.prizeChasePending=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   const card=arcadeChoice(k,titles[k],summary,()=>start(k));
@@ -66,10 +66,10 @@ function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.pri
 if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked)save();
 if(progress.prizeUnlocked){
   const card=arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true));
-  if(progress.prizeChasePending){
-    card.classList.add('prizeChase');
-    delete progress.prizeChasePending;save();
-  }
+  const sparkle=document.createElement('span');
+  sparkle.className='prizeSparkles';
+  sparkle.setAttribute('aria-hidden','true');
+  card.append(sparkle);
   $('menu').append(card);
 }
 $('status').textContent='Select your test · '+names[player]+' goes next';
