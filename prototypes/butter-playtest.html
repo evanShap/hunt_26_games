@@ -42,7 +42,7 @@ const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
 // Older saves already own their completed cards; show those seals quietly.
 if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
-function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(Object.keys(limits).every(k=>progress[k]>=limits[k]))progress.prizeUnlocked=true;try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   const card=arcadeChoice(k,titles[k],summary,()=>start(k));
@@ -67,7 +67,7 @@ if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked
 if(progress.prizeUnlocked)$('menu').append(arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true)));
 $('status').textContent='Select your test · '+names[player]+' goes next';
 }
-function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
+function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(k==='invaders')delete progress.candles;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
 function initCurrent(retry=false){if(mode==='butter')initButter();if(mode==='invaders')initInvaders();if(mode==='reactor')initReactor(retry)}
 function advance(){progress[mode]++;showClearHandoff();}
 function showClearHandoff(){swap();if(progress[mode]>=limits[mode])showTrophy();else showTurn('win',()=>initCurrent());}
@@ -156,22 +156,26 @@ function drawLandingSplat(){
 function drawButterBite(dt){
   const bite=butterBite;
   bite.age+=dt;
-  const f=Math.min(1,bite.age/.38);
+  const f=Math.min(1,bite.age/2);
   g.drawImage(bite.room,0,0,256,240);
   g.save();
-  if(f>.32){
-    g.beginPath();g.rect(bite.x-7+(bite.dir>0?4:0),bite.y-12,11,13);g.clip();
+  const bites=Math.min(3,Math.floor((bite.age+.12)/.52));
+  if(bites){
+    const eaten=3*bites;
+    g.beginPath();g.rect(bite.x-7+(bite.dir>0?eaten:0),bite.y-12,15-eaten,13);g.clip();
   }
   kitchenArt.lettuce(bite.x,bite.y,elapsed);
   g.restore();
-  const reach=Math.sin(Math.PI*f)*3;
+  const reach=3*Math.sin(Math.PI*Math.min(bite.age/.52,3.5)*2);
   const settle=Math.min(1,f*3);
   const x=bite.fromX+(bite.x-bite.dir*(10-reach)-bite.fromX)*settle;
   const y=bite.fromY+(bite.y-6-bite.fromY)*settle;
   kitchenArt.snail(x,y,bite.dir,0,false,0,false,dt,elapsed);
-  if(f>.32){
-    const t=(f-.32)/.68;
+  if(bites){
+    const t=Math.min(1,(bite.age+.12-bites*.52)/.45);
+    g.save();g.globalAlpha=1-t;
     for(let i=0;i<3;i++)rect(bite.x+(i-1)*7*t,bite.y-5-(2+i)*Math.sin(Math.PI*t),2,1,'#a5df69');
+    g.restore();
   }
   if(f===1){butterBite=null;showClearHandoff();}
 }
@@ -377,21 +381,33 @@ function revealResult(){
 }
 function drawChargeMeter(age){
   const inResult=phase==='result';
-  rr(199,415,242,75,'#100e27eb');
+  rr(175,405,290,92,'#100e27eb');
   for(let i=0;i<4;i++){
-    rg.save();rg.translate(245+i*50,450);rg.scale(.47,.47);
+    rg.save();rg.translate(218+i*68,445);rg.scale(.77,.77);
     reactorArt.crystal(0,0,'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
   }
   if(inResult && passed && age<.40){
-    const f=Math.min(1,age/.34),end=245+(charge-1)*50;
-    const x=320+(end-320)*f,y=ARC_CY-ARC_R+(450-ARC_CY+ARC_R)*f-38*Math.sin(Math.PI*f);
+    const f=Math.min(1,age/.34),end=218+(charge-1)*68;
+    const x=320+(end-320)*f,y=ARC_CY-ARC_R+(445-ARC_CY+ARC_R)*f-38*Math.sin(Math.PI*f);
     rg.save();rg.shadowColor='#ffb526';rg.shadowBlur=8;
     rr(x-6,y-1,13,3,'#ffd258');rr(x-1,y-6,3,13,'#fff4be');rg.restore();
-  }else if(inResult && !passed && !sublevelLost && age<.28){
-    const x=245+charge*50,f=age/.28;
-    for(let i=0;i<5;i++)rr(x+(i-2)*(2+5*f),447-Math.sin(Math.PI*f)*(8+i%3*4),2,3,'#ff625c');
+  }else if(inResult && !passed && !sublevelLost && age<.76){
+    const x=218+charge*68,f=age/.76;
+    rg.save();rg.globalAlpha=1-f;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(let i=0;i<38;i++){
+        const angle=i*2.4,dist=(27+(i*19)%54)*f;
+        const px=x+Math.cos(angle)*dist,py=445+Math.sin(angle)*dist-42*f+63*f*f;
+        rg.beginPath();rg.moveTo(px,py);
+        rg.lineTo(px-Math.cos(angle)*6*(1-f),py-Math.sin(angle)*6*(1-f));
+        rg.lineWidth=i%3===0?3:2;rg.strokeStyle=i%2?'#ff424e':'#ff8165';rg.stroke();
+        rr(px-1,py-1,2,2,'#ffe4ae');
+      }
+    }
+    rg.beginPath();rg.arc(x,445,18+f*13,0,Math.PI*2);
+    rg.strokeStyle='#ff5662';rg.lineWidth=4*(1-f);rg.stroke();rg.restore();
   }
-  rt('CHARGE  '+charge+' / 4',320,481,'#e5dfeb',12,'center');
+  rt('CHARGE  '+charge+' / 4',320,488,'#e5dfeb',12,'center');
 }
 function drawArcDomain(resultAge){
   rg.save();
@@ -520,6 +536,7 @@ function pauseGame(){
   $('resumeGame').focus();
 }
 addEventListener('blur',pauseGame);
+addEventListener('pagehide',()=>{if(mode==='invaders')save(progress.nextPlayer??player);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();});
 $('pausePanel').oncancel=e=>e.preventDefault();
 $('resumeGame').onclick=()=>{
