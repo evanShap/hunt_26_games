@@ -109,7 +109,7 @@ if(e.turn<=0){e.turn=[1.6,1,.55][level]+Math.random()*.8;const direction = Math.
 e.vx = direction * speed;}
 e.x+=e.vx*dt;if(e.x<a+8||e.x>b-8){e.x=Math.max(a+8,Math.min(b-8,e.x));e.vx*=-1;}}
 
-function initButter(){butterCaught=null;slimeSoundDistance=0;shellClosed=false;kitchenArt.reset();downLandingLatch=false;path=paths[Math.min(2,progress.butter)];platform=0;supports=buildSupports();slimeAngle=-Math.PI/2;px=12;py=path[0][2];elapsed=0;grace=2;climb=false;trail=[];fall=false;awayTime=0;enemyState=[];let level=progress.butter;let rats=[2,2,2][level],birds=[1,2,3][level];for(let i=0;i<rats+birds;i++){let isRat=i<rats,j=isRat?i:i-rats,k=isRat?1+(j%(path.length-2)):0;let [a,b,y]=path[k];enemyState.push({isRat,k,x:isRat?a+(b-a)*(.25+.5*Math.random()):35+j*45,y:isRat?y-7:55+j*19,vx:(i%2?1:-1)*10,vy:0,turn:0,cooldown:isRat?platformPause():0,phase:j});}}
+function initButter(){butterBite=null;butterCaught=null;slimeSoundDistance=0;shellClosed=false;kitchenArt.reset();downLandingLatch=false;path=paths[Math.min(2,progress.butter)];platform=0;supports=buildSupports();slimeAngle=-Math.PI/2;px=12;py=path[0][2];elapsed=0;grace=2;climb=false;trail=[];fall=false;awayTime=0;enemyState=[];let level=progress.butter;let rats=[2,2,2][level],birds=[1,2,3][level];for(let i=0;i<rats+birds;i++){let isRat=i<rats,j=isRat?i:i-rats,k=isRat?1+(j%(path.length-2)):0;let [a,b,y]=path[k];enemyState.push({isRat,k,x:isRat?a+(b-a)*(.25+.5*Math.random()):35+j*45,y:isRat?y-7:55+j*19,vx:(i%2?1:-1)*10,vy:0,turn:0,cooldown:isRat?platformPause():0,phase:j});}}
 function rat(x,y,flip,coat){kitchenArt.pet(x,y,flip,elapsed,null,coat);}
 function bird(x,y,col,flip){kitchenArt.pet(x,y,flip,elapsed,col);}
 function drawButterControls() {
@@ -123,7 +123,27 @@ function drawButterControls() {
   control(7, 227, 'SPACE', 'SHELL');
   control(133, 227, 'Q', 'DROP');
 }
-let butterCaught=null;
+let butterCaught=null,butterBite=null;
+function drawButterBite(dt){
+  const bite=butterBite;
+  bite.age+=dt;
+  const f=Math.min(1,bite.age/.38);
+  g.drawImage(bite.room,0,0,256,240);
+  g.save();
+  if(f>.32){
+    g.beginPath();g.rect(bite.x-7+(bite.dir>0?4:0),bite.y-12,11,13);g.clip();
+  }
+  kitchenArt.lettuce(bite.x,bite.y,elapsed);
+  g.restore();
+  const reach=Math.sin(Math.PI*f)*3;
+  kitchenArt.snail(bite.x-bite.dir*(10-reach),bite.y-6,bite.dir,0,false,0,false,dt,elapsed);
+  if(f>.32){
+    const t=(f-.32)/.68;
+    for(let i=0;i<3;i++)rect(bite.x+(i-1)*7*t,bite.y-5-(2+i)*Math.sin(Math.PI*t),2,1,'#a5df69');
+  }
+  if(f===1){butterBite=null;showClearHandoff();}
+}
+
 function startButterCatch(){
   save(1-player);
   const kitchen=document.createElement('canvas');
@@ -152,7 +172,7 @@ function drawButterCatch(dt){
   }
   if(t===1){butterCaught=null;loseRound();}
 }
-function butter(dt){if(transition)return;if(butterCaught){drawButterCatch(dt);return;}elapsed+=dt;grace-=dt;let hide=!!keys.Space,dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),ang=0;let level=progress.butter;if(!keys.ArrowDown)downLandingLatch=false;
+function butter(dt){if(transition)return;if(butterBite){drawButterBite(dt);return;}if(butterCaught){drawButterCatch(dt);return;}elapsed+=dt;grace-=dt;let hide=!!keys.Space,dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),ang=0;let level=progress.butter;if(!keys.ArrowDown)downLandingLatch=false;
 const wasClimbing=climb, wasFalling=fall;
 const previousGripTime = awayTime;
 const startX = px, startY = py;
@@ -176,7 +196,8 @@ if (climb && !hide) {
 if (!wasClimbing && climb) kitchenEffect('slime');
 if ((wasClimbing || wasFalling) && !fall && !climb) kitchenEffect('landing');
 kitchenArt.room();
-for(let q of supports){rect(q.x-3,q.y1+5,6,q.y2-q.y1-5,'#79563b');rect(q.x-2,q.y1+5,2,q.y2-q.y1-5,'#b58b56');}for(let [a,b,y] of path){rect(a,y,b-a,7,'#79563b');rect(a,y,b-a,3,'#d4a56b');for(let x=a+4;x<b-3;x+=12)rect(x,y+4,5,1,'#9d7348');}let end=path.at(-1),ex=(end[0]+end[1])/2;kitchenArt.lettuce(ex,end[2],elapsed);
+for(let q of supports){rect(q.x-3,q.y1+5,6,q.y2-q.y1-5,'#79563b');rect(q.x-2,q.y1+5,2,q.y2-q.y1-5,'#b58b56');}for(let [a,b,y] of path){rect(a,y,b-a,7,'#79563b');rect(a,y,b-a,3,'#d4a56b');for(let x=a+4;x<b-3;x+=12)rect(x,y+4,5,1,'#9d7348');}let end=path.at(-1),ex=(end[0]+end[1])/2;const atLettuce=!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10;
+if(!atLettuce)kitchenArt.lettuce(ex,end[2],elapsed);
 if(climb&&trail.length){let remain=SLIME_LIMIT-awayTime,show=remain>slimeFlashSeconds||Math.floor(elapsed*4)%2===0;if(show){g.strokeStyle=remain>3.5?'#59dc62':remain>2?'#d5c53b':'#f08038';g.lineWidth=4;g.lineCap='round';g.beginPath();trail.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.lineTo(px,py);g.stroke()}rect(172,18,76,5,'#263a34');rect(172,18,76*remain/SLIME_LIMIT,5,remain>3.5?'#59dc62':remain>slimeFlashSeconds?'#e5c14a':show?'#ff9855':'#945937');txt('SLIME '+Math.ceil(remain)+'s',172,15)}
 let caughtByPet=false;
 for(let e of enemyState){
@@ -185,7 +206,13 @@ if(e.isRat){updateRat(e,dt,level);if(e.climbing){g.save();g.translate(e.x,e.y);g
 e.vx = Math.cos(angle) * petSpeed[level];
 e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}if(!hide&&!fall&&grace<=0&&Math.hypot(sx-e.x,sy-e.y)<[8,10,11][level])caughtByPet=true;}
 if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);return;}
-kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();if(!climb&&!fall&&platform===path.length-1&&Math.abs(px-ex)<10){advance();kitchenEffect('lettuce')}}
+if(atLettuce){
+  const room=document.createElement('canvas');room.width=c.width;room.height=c.height;
+  room.getContext('2d').drawImage(c,0,0);
+  butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,age:0};
+  progress.butter++;save(1-player);kitchenEffect('lettuce');drawButterBite(0);return;
+}
+kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();}
 const rc=$('reactorCanvas'), rg=rc.getContext('2d');
 const reactorFuseSeconds=30;
 const ARC_CX=320, ARC_CY=1060, ARC_R=720, ARC_W=32;

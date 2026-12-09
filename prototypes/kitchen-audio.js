@@ -121,6 +121,7 @@ function kitchenEffect(kind) {
       warning ? .075 : .06, 'triangle', warning ? .36 : .27));
     return;
   }
+  if(kind==='lettuce')kitchenNoise(audioCtx.currentTime,.07,2400,.35,950);
   const notes = {slime:[60,67], landing:[47,40], lettuce:[79,83,88]};
   notes[kind].forEach((pitch,i) => tone(pitch, audioCtx.currentTime + i*.052,
     .09, kind === 'landing' ? 'triangle' : 'square', kind === 'landing' ? .62 : .19));
