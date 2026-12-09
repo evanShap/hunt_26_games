@@ -19,7 +19,7 @@ const portraits = [
    '..345555555555543.','.34554555554555443','344545554555455443',
    '343444544454445433','.2323434343434322.']
 ];
-function invaderPortrait(species,x,y,time) {
+function invaderPortrait(species,x,y,time,gesture=0) {
   const pose = Math.sin(time*4);
   const rows = portraits[species];
   const left = Math.round(x-8), top = Math.round(y-7);
@@ -27,7 +27,18 @@ function invaderPortrait(species,x,y,time) {
     const sway = species===0 && j<8 ? Math.round(pose*.7) : 0;
     for(let i=0;i<rows[j].length;i++){
       const pixel=rows[j][i];
-      if(pixel!=='.')rect(left+i+sway,top+j,1,1,ink[Number(pixel)]);
+      if(pixel==='.')continue;
+      let dx=0,dy=0;
+      if(species===0){
+        if(gesture===0 && j>=9 && (i<6||i>11))dy=Math.round((i<6?pose:-pose)*1.5);
+        if(gesture===1 && j<8)dy=Math.round(pose);
+        if(gesture===2 && j<3)dx=Math.round(pose*1.5);
+      }else if(species===2){
+        if(gesture===0 && j<5)dx=Math.round(pose);
+        if(gesture===1 && j>5)dx=Math.round(Math.sign(i-8)*pose);
+        if(gesture===2 && j>7)dy=Math.round(Math.sin(time*4+i*.6));
+      }
+      rect(left+i+sway+dx,top+j+dy,1,1,ink[Number(pixel)]);
     }
   }
   const limbs=species===1?3:species===2?7:0;
@@ -35,8 +46,14 @@ function invaderPortrait(species,x,y,time) {
     const spread=i-(limbs-1)/2;
     const length=species===1?8:4;
     for(let j=0;j<length;j++){
-      const bend=Math.sin(time*4+i+j*.28)*j*.24;
-      rect(Math.round(x+spread*(species===1?3:2)+spread*j*.22+bend),top+rows.length-2+j,2,2,ink[j<2?2:3]);
+      let bend=Math.sin(time*4+i+j*.28)*j*.24;
+      let lift=0;
+      if(species===1 && gesture===1)bend=spread*pose*j*.36;
+      if(species===1 && gesture===2){
+        lift=Math.round((spread===0?pose:-pose)*j*.30);
+        bend*=.55;
+      }
+      rect(Math.round(x+spread*(species===1?3:2)+spread*j*.22+bend),top+rows.length-2+j+lift,2,2,ink[j<2?2:3]);
     }
   }
 }
@@ -51,7 +68,9 @@ function initInvaders(startX=128){
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
   hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
-  for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true});
+  const firstGesture=Math.floor(Math.random()*3);
+  for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true,
+    gesture:(firstGesture+i)%3,phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20});
   progress.candles??={pairs:0,clock:0,drop:null};
   const count=elderCounts[wave];
   elders=Array.from({length:count},(_,i)=>({
@@ -110,6 +129,7 @@ function invaderSound(kind){
 }
 function takeInvaderHit(){
   const spare=progress.invaderSpares>0;
+  markRoundFault(Math.floor(progress.invaders/3));
   attempts++;
   progress.invaderSpares=spare ? progress.invaderSpares-1 : 2;
   const lostPairs=progress.candles.pairs;
@@ -262,7 +282,7 @@ function invaders(dt){
   }
   bg();
   for(let i=0;i<45;i++)rect((i*73)%256,35+(i*37)%178,1,1,'#7888ab');
-  for(const a of live)invaderPortrait(species,a.x+offset,a.y,elapsed+a.x);
+  for(const a of live)invaderPortrait(species,a.x+offset,a.y,elapsed*a.rate+a.phase,a.gesture);
   for(const e of elders){
     if(!waveExit)updateElder(e,dt,level);
     else{e.y-=dt*34;drawElder(e);}

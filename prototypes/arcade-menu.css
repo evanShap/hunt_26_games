@@ -72,3 +72,10 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 .cupSeal.stamp{animation:cupStamp .33s ease-out both}
 @keyframes cupStamp{from{opacity:0;transform:scale(1.8) rotate(-15deg)}65%{opacity:1;transform:scale(.9) rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.cupSeal.stamp{animation:none}}
+
+#cleanRibbon{
+  position:relative;width:max-content;margin:6px auto;padding:5px 22px;
+  color:#32200e;background:#ffda72;border-block:2px solid #cb8c37;
+  clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);
+  font:bold 16px monospace;letter-spacing:1px;text-transform:uppercase;
+}

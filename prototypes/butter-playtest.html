@@ -7,7 +7,7 @@ body:has(#c:not([hidden])) #status{margin:3px}
 body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 @media(max-height:650px){body:has(#c:not([hidden]))>h1{display:none}#c{width:min(768px,100%,calc((100vh - 104px)*1.06667))}body:has(#c:not([hidden])) button{margin:2px;padding:5px}}
 @media(max-height:650px){#c{width:min(768px,100%,calc((100vh - 142px)*1.06667))}}
-</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><button id="continueTurn">GO!</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
+</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><div id="cleanRibbon" hidden>★ Clean clear ★</div><button id="continueTurn">GO!</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
 <dialog id="pausePanel" aria-labelledby="pauseTitle"><h2 id="pauseTitle">Paused</h2><button id="resumeGame">Resume</button></dialog>
 <script src="prize-finale.js"></script>
 <script src="arcade-menu.js"></script>
@@ -67,12 +67,20 @@ if(Object.keys(limits).every(k=>progress[k]>=limits[k])&&!progress.prizeUnlocked
 if(progress.prizeUnlocked)$('menu').append(arcadeChoice('prize','Prize','Collect your reward',()=>showTrophy(true)));
 $('status').textContent='Select your test · '+names[player]+' goes next';
 }
-function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(k==='invaders')delete progress.candles;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
+function start(k){if(progress[k]>=limits[k]){if(!confirm('Replay completed level? This resets its completion.'))return;progress[k]=0;if(progress.dirtyRound)delete progress.dirtyRound[k];if(k==='invaders')delete progress.candles;if(k==='reactor')progress.reactorCharge=1;save();}mode=k;keys={};$('menu').hidden=true;$('menuSettings').hidden=true;$('back').hidden=false;c.hidden=k==='reactor';$('reactor').hidden=k!=='reactor';status();showTurn('start',()=>initCurrent());}
 function initCurrent(retry=false){if(mode==='butter')initButter();if(mode==='invaders')initInvaders();if(mode==='reactor')initReactor(retry)}
 function advance(){progress[mode]++;showClearHandoff();}
 function showClearHandoff(){swap();if(progress[mode]>=limits[mode])showTrophy();else showTurn('win',()=>initCurrent());}
 function loseRound(retry=false){swap();showTurn('loss',()=>initCurrent(retry));}
-function showTurn(kind,go){prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=kind;
+function markRoundFault(stage){
+  progress.dirtyRound??={};
+  progress.dirtyRound[mode]=stage;
+}
+function showCleanRibbon(won){
+  const stage=mode==='invaders'?Math.floor((progress.invaders-1)/3):progress[mode]-1;
+  $('cleanRibbon').hidden=!won || progress.dirtyRound?.[mode]===stage;
+}
+function showTurn(kind,go){showCleanRibbon(kind==='win');prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=kind;
 $('handoff').dataset.game=mode;
 $('turnPoster').hidden=false;
 $('turnPoster').replaceChildren(posterFor(mode));
@@ -90,7 +98,7 @@ if(kind!=='start'){
   $('handoffDetail').textContent=titles[mode]+' · '+result;
 }
 $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
-function showTrophy(prize=false){prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
+function showTrophy(prize=false){showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
   $('handoffText').textContent=window.huntSettings?.prizeClue || 'Your prize is in <todo>!';
@@ -105,7 +113,7 @@ $('back').onclick=menu;$('reset').onclick=()=>{if(confirm('Reset progress for al
 if(mode==='butter' && butterCaught)return;
 if(mode==='butter' && e.code==='KeyQ' && !e.repeat && climb){
   e.preventDefault();
-  fallStartY=py; climb=false; fall=true; trail=[];
+  releaseSlime();
   return;
 }
 if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)){e.preventDefault();keys[e.code]=true}});addEventListener('keyup',e=>keys[e.code]=false);function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,w,h)}function txt(s,x,y,col='#f4e6bc'){g.fillStyle=col;g.font='8px monospace';g.fillText(s,x,y)}function bg(){rect(0,0,256,240,'#10182b');txt(titles[mode].toUpperCase(),8,12);txt(names[player].toUpperCase()+'  '+(progress[mode]+1)+'/'+limits[mode],8,24)}
@@ -127,7 +135,7 @@ if(e.turn<=0){e.turn=[1.6,1,.55][level]+Math.random()*.8;const direction = Math.
 e.vx = direction * speed;}
 e.x+=e.vx*dt;if(e.x<a+8||e.x>b-8){e.x=Math.max(a+8,Math.min(b-8,e.x));e.vx*=-1;}}
 
-function initButter(){fallStartY=null;landingSplat=null;butterBite=null;butterCaught=null;slimeSoundDistance=0;shellClosed=false;kitchenArt.reset();downLandingLatch=false;path=paths[Math.min(2,progress.butter)];platform=0;supports=buildSupports();slimeAngle=-Math.PI/2;px=12;py=path[0][2];elapsed=0;grace=2;climb=false;trail=[];fall=false;awayTime=0;enemyState=[];let level=progress.butter;let rats=[2,2,2][level],birds=[1,2,3][level];for(let i=0;i<rats+birds;i++){let isRat=i<rats,j=isRat?i:i-rats,k=isRat?1+(j%(path.length-2)):0;let [a,b,y]=path[k];enemyState.push({isRat,k,x:isRat?a+(b-a)*(.25+.5*Math.random()):35+j*45,y:isRat?y-7:55+j*19,vx:(i%2?1:-1)*10,vy:0,turn:0,cooldown:isRat?platformPause():0,phase:j});}}
+function initButter(){slimeBreak=null;wobbleAt=-Infinity;fallStartY=null;landingSplat=null;butterBite=null;butterCaught=null;slimeSoundDistance=0;shellClosed=false;kitchenArt.reset();downLandingLatch=false;path=paths[Math.min(2,progress.butter)];platform=0;supports=buildSupports();slimeAngle=-Math.PI/2;px=12;py=path[0][2];elapsed=0;grace=2;climb=false;trail=[];fall=false;awayTime=0;enemyState=[];let level=progress.butter;let rats=[2,2,2][level],birds=[1,2,3][level];for(let i=0;i<rats+birds;i++){let isRat=i<rats,j=isRat?i:i-rats,k=isRat?1+(j%(path.length-2)):0;let [a,b,y]=path[k];enemyState.push({isRat,k,x:isRat?a+(b-a)*(.25+.5*Math.random()):35+j*45,y:isRat?y-7:55+j*19,vx:(i%2?1:-1)*10,vy:0,turn:0,cooldown:isRat?platformPause():0,phase:j});}}
 function rat(x,y,flip,coat){kitchenArt.pet(x,y,flip,elapsed,null,coat);}
 function bird(x,y,col,flip){kitchenArt.pet(x,y,flip,elapsed,col);}
 function drawButterControls() {
@@ -142,7 +150,23 @@ function drawButterControls() {
   control(133, 227, 'Q', 'DROP');
 }
 let butterCaught=null,butterBite=null;
-let fallStartY=null,landingSplat=null;
+let fallStartY=null,landingSplat=null,slimeBreak=null,wobbleAt=-Infinity;
+function releaseSlime(){
+  slimeBreak={x:px,y:py,at:elapsed};
+  fallStartY=py;climb=false;fall=true;trail=[];
+}
+function drawSlimeBreak(){
+  if(!slimeBreak)return;
+  const age=elapsed-slimeBreak.at;
+  if(age>.62){slimeBreak=null;return;}
+  for(const [i,delay] of [.09,.22].entries()){
+    const drop=Math.max(0,age-delay);
+    if(drop>.4)continue;
+    const x=Math.round(slimeBreak.x+(i?2:-2)),y=Math.round(slimeBreak.y+drop*drop*100);
+    rect(x,y-2,1,drop?2:3,'#98db67');
+    rect(x-1,y,3,2,'#76bd58');rect(x,y,1,1,'#d8ffb1');
+  }
+}
 function drawLandingSplat(){
   if(!landingSplat)return;
   const age=(elapsed-landingSplat.at)/.26;
@@ -181,6 +205,7 @@ function drawButterBite(dt){
 }
 
 function startButterCatch(){
+  markRoundFault(progress.butter);
   save(1-player);
   const kitchen=document.createElement('canvas');
   kitchen.width=c.width;kitchen.height=c.height;
@@ -217,7 +242,7 @@ if (hide !== shellClosed) {
   shellClosed = hide;
 }
 if(!hide&&!fall){let [a,b,y]=path[platform];if(!climb&&((dy<0||dy>0&&!downLandingLatch)||dx&&(px+dx*58*dt<a||px+dx*58*dt>b))){climb=true;awayTime=0;trail=[[px,py]];}if(climb){awayTime+=dt;let oldX=px,oldY=py;let mag=Math.hypot(dx,dy)||1;px=Math.max(5,Math.min(251,px+dx/mag*22*dt));py=Math.max(39,Math.min(207,py+dy/mag*22*dt));if(px!==oldX || py!==oldY) slimeAngle=Math.atan2(py-oldY,px-oldX);if(Math.hypot(px-trail.at(-1)[0],py-trail.at(-1)[1])>2)trail.push([px,py]);let crossed=dy>0?path.map(([a,b,y],i)=>({a,b,y,i})).filter(p=>{if(!(oldY<p.y&&py>=p.y))return false;let x=oldX+(px-oldX)*(p.y-oldY)/(py-oldY);return x>=p.a&&x<=p.b;}).sort((p,q)=>p.y-q.y)[0]:null;let k=crossed?crossed.i:dy===0?path.findIndex(([a,b,y],i)=>px>=a&&px<=b&&Math.abs(py-y)<2.3&&(i!==platform||trail.some(([tx,ty])=>Math.abs(ty-path[platform][2])>6||tx<path[platform][0]-4||tx>path[platform][1]+4))):-1;if(k>=0&&(crossed||awayTime>.2)){if(crossed){px=oldX+(px-oldX)*(crossed.y-oldY)/(py-oldY);downLandingLatch=true;}platform=k;py=path[k][2];climb=false;trail=[];awayTime=0;}}else{px=Math.max(a,Math.min(b,px+dx*58*dt));py=y;}}else if(climb&&!fall)awayTime+=dt;
-if(climb&&awayTime>=SLIME_LIMIT){fallStartY=py;climb=false;fall=true;trail=[];}if(fall){let old=py;py+=dt*115;let hit=path.map(([a,b,y],i)=>({a,b,y,i})).filter(p=>px>=p.a&&px<=p.b&&p.y>=old&&p.y<=py).sort((a,b)=>a.y-b.y)[0];if(hit){platform=hit.i;py=hit.y;fall=false;awayTime=0;downLandingLatch=!!keys.ArrowDown;grace=Math.max(grace,1.2)}else if(py>=207){platform=0;py=207;fall=false;awayTime=0;downLandingLatch=!!keys.ArrowDown;grace=Math.max(grace,1.2)}}
+if(climb&&awayTime>=SLIME_LIMIT)releaseSlime();if(fall){let old=py;py+=dt*115;let hit=path.map(([a,b,y],i)=>({a,b,y,i})).filter(p=>px>=p.a&&px<=p.b&&p.y>=old&&p.y<=py).sort((a,b)=>a.y-b.y)[0];if(hit){platform=hit.i;py=hit.y;fall=false;awayTime=0;downLandingLatch=!!keys.ArrowDown;grace=Math.max(grace,1.2)}else if(py>=207){platform=0;py=207;fall=false;awayTime=0;downLandingLatch=!!keys.ArrowDown;grace=Math.max(grace,1.2)}}
 let sx=px,sy=py-6;bg();
 if (climb && previousGripTime < SLIME_LIMIT - slimeFlashSeconds && awayTime >= SLIME_LIMIT - slimeFlashSeconds) kitchenEffect('gripWarning');
 if (climb && !hide) {
@@ -240,14 +265,18 @@ if(fallStartY!==null && !fall){
   landingSplat={x:px,y:py,at:elapsed,spread:4+Math.min(12,(py-fallStartY)*.12)};
   fallStartY=null;
 }
-drawLandingSplat();
+drawSlimeBreak();drawLandingSplat();
 if(climb&&trail.length){let remain=SLIME_LIMIT-awayTime,show=remain>slimeFlashSeconds||Math.floor(elapsed*4)%2===0;if(show){g.strokeStyle=remain>3.5?'#59dc62':remain>2?'#d5c53b':'#f08038';g.lineWidth=4;g.lineCap='round';g.beginPath();trail.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.lineTo(px,py);g.stroke()}rect(172,18,76,5,'#263a34');rect(172,18,76*remain/SLIME_LIMIT,5,remain>3.5?'#59dc62':remain>slimeFlashSeconds?'#e5c14a':show?'#ff9855':'#945937');txt('SLIME '+Math.ceil(remain)+'s',172,15)}
 let caughtByPet=false;
 for(let e of enemyState){
 e.turn -= dt;
 if(e.isRat){updateRat(e,dt,level);if(e.climbing){g.save();g.translate(e.x,e.y);g.rotate(path[e.climbing.dest][2]-7<e.y?-Math.PI/2:Math.PI/2);rat(0,0,false,e.phase);g.restore()}else rat(e.x,e.y,e.vx<0,e.phase)}else{if(e.turn<=0){e.turn=[1.6,1.0,.55][level]+Math.random()*.8;const angle = Math.random() * 2 * Math.PI;
 e.vx = Math.cos(angle) * petSpeed[level];
-e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}if(!hide&&!fall&&grace<=0&&Math.hypot(sx-e.x,sy-e.y)<[8,10,11][level])caughtByPet=true;}
+e.vy = Math.sin(angle) * petSpeed[level];}e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.x<14||e.x>242){e.x=Math.max(14,Math.min(242,e.x));e.vx*=-1}let low=[46,42,40][level],high=[120,174,196][level];if(e.y<low||e.y>high){e.y=Math.max(low,Math.min(high,e.y));e.vy*=-1}bird(e.x,e.y,e.phase%3===0?'#67baf0':'#c4c8d2',e.vx<0)}
+const gap=Math.hypot(sx-e.x,sy-e.y);
+if(hide && !e.nearShell && gap<16){e.nearShell=true;wobbleAt=elapsed;}
+if(!hide || gap>22)e.nearShell=false;
+if(!hide&&!fall&&grace<=0&&gap<[8,10,11][level])caughtByPet=true;}
 if(caughtByPet){drawButterControls();startButterCatch();drawButterCatch(0);return;}
 if(atLettuce){
   const room=document.createElement('canvas');room.width=c.width;room.height=c.height;
@@ -255,7 +284,12 @@ if(atLettuce){
   butterBite={room,x:ex,y:end[2],dir:px<=ex?1:-1,fromX:sx,fromY:sy,age:0};
   progress.butter++;save(1-player);kitchenEffect('lettuce');drawButterBite(0);return;
 }
-kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);drawButterControls();}
+g.save();
+const wobble=(elapsed-wobbleAt)/.32;
+if(hide && wobble<1){
+  g.translate(sx,sy+3);g.rotate(.23*(1-wobble)*Math.sin(wobble*Math.PI*4));g.translate(-sx,-sy-3);
+}
+kitchenArt.snail(sx,sy,dx,dy,climb,slimeAngle,hide,dt,elapsed);g.restore();drawButterControls();}
 const rc=$('reactorCanvas'), rg=rc.getContext('2d');
 const reactorFuseSeconds=30;
 const ARC_CX=320, ARC_CY=1060, ARC_R=720, ARC_W=32;
@@ -354,6 +388,9 @@ function reactorSound(cue){
     [72,79,84].forEach((pitch,i)=>tone(pitch,at+i*.065,.16,'triangle',.52));
   }else{
     reactorGroan(at,136);reactorGroan(at+missBeatSeconds,119);
+    if(cue==='shutdown'){
+      [48,41,34,27].forEach((note,i)=>tone(note,at+.32+i*.12,.20,'triangle',.46));
+    }
   }
 }
 document.addEventListener('keydown',e=>{
@@ -366,8 +403,9 @@ function revealResult(){
   if(phase!=='fire')return;
   phase='result';
   passed=Math.abs(currentOutput().distance)<=wedgeRadius;
-  reactorSound(passed?'charge':'drain');
   sublevelLost=!passed && charge===0;
+  reactorSound(passed?'charge':sublevelLost?'shutdown':'drain');
+  if(!passed)markRoundFault(roundIndex);
   charge=Math.max(0,charge+(passed?1:-1));
   progress.reactorRecipe[roundIndex]=(progress.reactorRecipe[roundIndex]+1)%reactorLevels[roundIndex].centers.length;
   if(charge===4)progress.reactor=roundIndex+1;
@@ -389,6 +427,10 @@ function drawChargeMeter(age){
   }
   for(let i=0;i<4;i++){
     rg.save();rg.translate(218+i*68,445);rg.scale(.77,.77);
+    const powered=!(inResult && sublevelLost && age>=.18+i*.13);
+    rr(-19,21,38,4,powered?'#50b9c3':'#343246');
+    rr(-12,22,24,1,powered?'#ceffef':'#484455');
+    if(!powered)rg.globalAlpha=.42;
     reactorArt.crystal(0,0,celebrating?colors[i]:'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
   }
   if(inResult && passed && age<.40){
@@ -450,7 +492,8 @@ function drawReactor(now){
   rr(24,34,592,8,'#38465a'); rr(24,34,592*(phase==='aim'?remaining/reactorFuseSeconds:0),8,remaining<=5?'#f7a45d':'#7ed295');
   const xs=inputs.map((_,i)=>320+(i-(inputs.length-1)/2)*150);
   xs.forEach((x,i)=>{ const col=hex(hsv(inputs[i])); rr(x-13,53,26,10,'#8d9aaf'); rr(x-5,63,10,5,'#c8d1dd'); reactorArt.crystal(x,104,col); if(t>0){ reactorArt.laser(x,68,x,82,'#fff0a5',Math.min(1,t/.25)); reactorArt.laser(x,133,320,189,col,Math.max(0,Math.min(1,(t-.25)/.5))); }});
-  reactorArt.crystal(320,210,hex(hsv(targetHue)),lit);
+  const outputPower=phase==='result' && sublevelLost?Math.max(0,1-(t-1.65)*.85):1;
+  reactorArt.crystal(320,210,hex(hsv(targetHue)),lit && outputPower>.15);
   rt('SPIN THE ARC',24,252,'#a6b9d0',13);
   drawArcDomain(Math.max(0,(t-1.65)*.5));
   drawChargeMeter(Math.max(0,(t-1.65)*.5));
@@ -458,7 +501,9 @@ function drawReactor(now){
     const out=currentOutput(), col=hex(hsv(targetHue));
     const endX=out.visible ? out.x : out.distance<0 ? 0 : rc.width;
     const endY=out.visible ? out.y : out.y-30;
+    rg.save();rg.globalAlpha=outputPower;
     reactorArt.laser(320,241,endX,endY,col,Math.min(1,(t-.75)/.7));
+    rg.restore();
     if(phase==='result' && passed && out.visible)reactorArt.impact(out.x,out.y,t-1.45,col);
     if(hit && !out.visible){
       rt(out.distance<0?'◀ OFF SCALE':'OFF SCALE ▶',out.x,endY-10,'#fff2c1',12,'center');

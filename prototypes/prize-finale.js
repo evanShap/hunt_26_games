@@ -28,10 +28,11 @@ const prizeFilm=(()=>{
     p.imageSmoothingEnabled=false;
     p.drawImage(animals,128*frame,144*row,128,144,left,top,w,h);
   }
-  function rat(x,y,dir,dark,t){
+  function rat(x,y,dir,dark,t,bow){
     const beat=t*Math.PI*2/1.44;
-    p.save();p.translate(x,y-.65*Math.cos(beat));p.scale(dir,1);
-    p.rotate(.035*Math.sin(beat));
+    p.save();p.translate(x,y-.65*Math.cos(beat)*(1-bow));p.scale(dir,1);
+    p.rotate(.035*Math.sin(beat)*(1-bow)+.25*bow);
+    p.scale(1,1-.08*bow);
     animal(dark?3:0,cycle[Math.floor(t/.24)%cycle.length],-28,-48,43,48.375);
     p.restore();
   }
@@ -65,11 +66,15 @@ const prizeFilm=(()=>{
     p.save();p.scale(3,3);p.clearRect(0,0,width,height);p.translate(width/2,height/2);p.scale(zoom,zoom);p.translate(-cx,-cy);
     p.imageSmoothingEnabled=false;
     if(hall.naturalWidth)p.drawImage(hall,-85,-58,804,268);
-    const orbit=t*2*Math.PI/4.32;
+    // Take one measure for the dancers to face each other and bow on the downbeat.
+    const bowTime=Math.max(0,Math.min(1.44,t-10.8));
+    const bow=Math.sin(Math.PI*bowTime/1.44)**2;
+    const danceTime=t-bowTime;
+    const orbit=danceTime*2*Math.PI/4.32;
     const stride=Math.cos(orbit),side=(stride<0?-1:1)*(.83+.17*Math.abs(stride));
     const dx=12*stride,dy=3.6*Math.sin(orbit);
-    const first=()=>rat(151-dx,166-dy,side,false,t);
-    const second=()=>rat(151+dx,166+dy,-side,true,t+.72);
+    const first=()=>rat(151-dx,166-dy,side,false,danceTime,bow);
+    const second=()=>rat(151+dx,166+dy,-side,true,danceTime+.72,bow);
     p.fillStyle='rgba(38,17,26,.4)';
     p.fillRect(132,166,38,1.5);p.fillRect(137,167.5,28,1);
     if(dy>=0){first();second();}else{second();first();}
