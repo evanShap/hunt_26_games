@@ -152,9 +152,17 @@ function playClearPhrase(game,at){
 
 function crystalGlowChime(order){
   if(!soundOn || !audioCtx)return;
-  const pitch=[74,78,81,85][order], strike=audioCtx.currentTime;
-  tone(pitch,strike,.40,'sine',.78);
-  tone(pitch+19,strike,.13,'triangle',.28);
+  const pitch=[76,80,83,88][order], strike=audioCtx.currentTime;
+  // A short pulse leads each glint, answered by a softer triangle above it.
+  tone(pitch,strike,.075,'square',.24);
+  tone(pitch+7,strike+.043,.095,'triangle',.42);
+  tone(pitch,strike+.088,.09,'square',.085);
+  if(order===3){
+    // A little turn around the high E lets the last crystal sing out.
+    tone(90,strike+.13,.065,'square',.17);
+    tone(88,strike+.195,.22,'triangle',.51);
+    tone(88,strike+.285,.14,'square',.065);
+  }
 }
 
 // One-shot fanfares. Each note is [sixteenth, pitch, length in sixteenths].
