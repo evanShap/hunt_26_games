@@ -88,8 +88,10 @@ const prizeFilm=(()=>{
     }
     for(let i=0;i<3;i++){
       const f=(cameraTime-4.3-i*.52)/7.6;
-      if(f<0||f>1)continue;
-      bird(47+410*f,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i>0,t+i*.7);
+      const x=47+410*f;
+      // Allow for the rotated wing and tail beyond the bird's anchor.
+      if(f<0 || x-26>cx+width/(2*zoom))continue;
+      bird(x,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i>0,t+i*.7);
     }
     // Return from the right, between the camera and the trophy bowl.
     for(let i=0;i<3;i++){
