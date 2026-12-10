@@ -385,7 +385,9 @@ function huePoint(h){
 }
 function currentOutput(){ return huePoint(targetHue) }
 function pointerToAngle(e){ const b=rc.getBoundingClientRect(); const x=(e.clientX-b.left)*640/b.width, y=(e.clientY-b.top)*560/b.height; return Math.atan2(y-ARC_CY,x-ARC_CX); }
+let glowChimesPlayed=0;
 function initReactor(){
+  glowChimesPlayed=0;
   roundIndex=progress.reactor;
   if(!progress.reactorRecipe)progress.reactorRecipe=Array(limits.reactor).fill(0);
   charge=progress.reactorCharge??1;
@@ -508,16 +510,22 @@ function drawChargeMeter(age){
   rr(175,405,290,92,'#100e27eb');
   const celebrating=inResult && passed && charge===4 && age>=.34;
   const colors=['#ff87a1','#ffd765','#6bffc5','#a7afff'];
-  if(celebrating){
-    for(let i=0;i<4;i++)reactorArt.victoryGlow(218+i*68,445,age-.34-(3-i)*.055,i*82);
-  }
-  for(let i=0;i<4;i++){
+  for(let i=3;i>=0;i--){
+    const order=3-i, glowAge=age-.34-order*.13;
+    const glowing=celebrating && glowAge>=0;
+    if(glowing){
+      if(glowChimesPlayed===order){
+        crystalGlowChime(order);
+        glowChimesPlayed++;
+      }
+      reactorArt.victoryGlow(218+i*68,445,glowAge,i*82);
+    }
     rg.save();rg.translate(218+i*68,445);rg.scale(.77,.77);
     const powered=!(inResult && sublevelLost && age>=.18+i*.13);
     rr(-19,21,38,4,powered?'#50b9c3':'#343246');
     rr(-12,22,24,1,powered?'#ceffef':'#484455');
     if(!powered)rg.globalAlpha=.42;
-    reactorArt.crystal(0,0,celebrating?colors[i]:'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
+    reactorArt.crystal(0,0,glowing?colors[i]:'#80f7ec',i<charge && !(inResult && passed && i===charge-1 && age<.34));rg.restore();
   }
   if(inResult && passed && age<.40){
     const f=Math.min(1,age/.34),end=218+(charge-1)*68;

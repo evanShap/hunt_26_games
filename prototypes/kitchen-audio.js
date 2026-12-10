@@ -147,12 +147,14 @@ function playClearPhrase(game,at){
     }
     return .80;
   }
-  for(const [i,pitch] of [74,78,81,85].entries()){
-    const strike=at+i*.13;
-    tone(pitch,strike,.36,'sine',.62);
-    tone(pitch+19,strike,.12,'triangle',.22);
-  }
-  return .84;
+  return 0;
+}
+
+function crystalGlowChime(order){
+  if(!soundOn || !audioCtx)return;
+  const pitch=[74,78,81,85][order], strike=audioCtx.currentTime;
+  tone(pitch,strike,.40,'sine',.78);
+  tone(pitch+19,strike,.13,'triangle',.28);
 }
 
 // One-shot fanfares. Each note is [sixteenth, pitch, length in sixteenths].
