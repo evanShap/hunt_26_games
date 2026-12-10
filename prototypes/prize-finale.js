@@ -94,9 +94,10 @@ const prizeFilm=(()=>{
     // Return from the right, between the camera and the trophy bowl.
     for(let i=0;i<3;i++){
       const flight=(t-25-i*.68)/6.8;
-      if(flight<0||flight>1)continue;
+      // Let the enlarged trailing wing clear the left edge before retiring the bird.
+      if(flight<-.05||flight>1.15)continue;
       const x=558-340*flight,y=92+i*6-13*Math.sin(flight*2*Math.PI+i*.36);
-      p.save();p.translate(x,y);p.scale(-1.25,1.25);
+      p.save();p.translate(x,y);p.scale(-3.75,3.75);
       bird(0,0,.22*Math.cos(flight*2*Math.PI+i*.36),i>0,t+i*.7);
       p.restore();
     }
