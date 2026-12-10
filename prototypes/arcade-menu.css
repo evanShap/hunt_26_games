@@ -113,3 +113,15 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
   @keyframes shutterTop{to{transform:translateY(-105%)}}
   @keyframes shutterBottom{to{transform:translateY(105%)}}
 }
+
+#progressDialog{
+  box-sizing:border-box;width:min(28rem,90vw);padding:22px 24px;
+  color:#fff2d3;background:#20243a;border:3px solid #ffce77;
+  box-shadow:6px 6px #100f1c;text-align:center;font:inherit;
+}
+#progressDialog::backdrop{background:#101326d9}
+#progressDialog h2{margin:0;color:#ffdf93;font:italic 900 1.8rem/1.1 Impact,sans-serif}
+#progressDialog p{line-height:1.45}
+#progressDialog form{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#progressAccept{background:#884326;border-color:#ffce77}
+#progressDialog button:focus-visible{outline:2px solid white;outline-offset:3px}
