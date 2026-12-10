@@ -36,9 +36,36 @@ const prizeFilm=(()=>{
     animal(dark?3:0,cycle[Math.floor(t/.24)%cycle.length],-28,-48,43,48.375);
     p.restore();
   }
-  function bird(x,y,tilt,silver,t){
+  // Cache the four silver wing poses with a soft wash over the forehead and cheeks.
+  let yellowface=null;
+  function yellowfaceStrip(){
+    if(!yellowface){
+      yellowface=document.createElement('canvas');
+      yellowface.width=512;yellowface.height=144;
+      const ctx=yellowface.getContext('2d');
+      ctx.fillStyle='white';ctx.fillRect(0,0,512,144);
+      for(let frame=0;frame<4;frame++){
+        const x=frame*128+104,y=61;
+        const wash=ctx.createRadialGradient(x,y,3,x,y,18);
+        wash.addColorStop(0,'rgba(213,228,119,.58)');
+        wash.addColorStop(.65,'rgba(218,230,137,.40)');
+        wash.addColorStop(1,'rgba(218,230,137,0)');
+        ctx.fillStyle=wash;ctx.fillRect(x-18,y-18,36,36);
+      }
+      // Multiply preserves the eye, beak and dark feather markings.
+      ctx.globalCompositeOperation='multiply';
+      ctx.drawImage(animals,0,4*144,512,144,0,0,512,144);
+      ctx.globalCompositeOperation='destination-in';
+      ctx.drawImage(animals,0,4*144,512,144,0,0,512,144);
+    }
+    return yellowface;
+  }
+  function bird(x,y,tilt,index,t){
     p.save();p.translate(x,y);p.rotate(tilt);
-    animal(silver?4:1,cycle[Math.floor(t*8)%cycle.length],-20,-16,28,31.5);
+    const frame=cycle[Math.floor(t*8)%cycle.length];
+    if(index===1 && animals.naturalWidth){
+      p.drawImage(yellowfaceStrip(),128*frame,0,128,144,-20,-16,28,31.5);
+    }else animal(index===0?1:4,frame,-20,-16,28,31.5);
     p.restore();
   }
   // Draw the back portion under the cup, then the leading portion over its face.
@@ -91,7 +118,7 @@ const prizeFilm=(()=>{
       const x=47+410*f;
       // Allow for the rotated wing and tail beyond the bird's anchor.
       if(f<0 || x-26>cx+width/(2*zoom))continue;
-      bird(x,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i>0,t+i*.7);
+      bird(x,72+i*8-20*Math.sin(f*2*Math.PI+i*.45),-.16*Math.cos(f*2*Math.PI),i,t+i*.7);
     }
     // Return from the right, between the camera and the trophy bowl.
     for(let i=0;i<3;i++){
@@ -101,7 +128,7 @@ const prizeFilm=(()=>{
       if(flight<-.05||flight>1.15)continue;
       const x=558-340*flight,y=92+i*6-13*Math.sin(flight*2*Math.PI+i*.36);
       p.save();p.translate(x,y);p.scale(-2.5,2.5);
-      bird(0,0,.22*Math.cos(flight*2*Math.PI+i*.36),i>0,t+i*.7);
+      bird(0,0,.22*Math.cos(flight*2*Math.PI+i*.36),i,t+i*.7);
       p.restore();
     }
     for(let i=0;i<30;i++){

@@ -87,7 +87,8 @@ const kitchenArt = (() => {
       const palette={...colors,s:feather,p:'#836698',r:'#454861'};
       tile(birdBody,-8,-7,palette);
       g.save();g.translate(1,-2);g.rotate(reaction*.38);
-      tile(birdHead,-1,-5,palette);g.restore();
+      const headPalette=coat===1?{...palette,w:'#dce5a0'}:palette;
+      tile(birdHead,-1,-5,headPalette);g.restore();
       rect(-5, beat ? -5 : -1, 6, 2, '#426889');
       rect(-7, beat ? -7 : 1, 4, 2, feather);
     } else {
