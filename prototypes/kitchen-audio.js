@@ -179,3 +179,5 @@ function playArcadeSting(cue,start){
   for(const beat of cue.kick)tone(33,start+beat*step,.11,'sine',.85);
   for(const beat of cue.snare)kitchenNoise(start+beat*step,.09,1400,.34);
 }
+
+function tone(m,t,d,type,vol){if(m<0||!audioCtx)return;const o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.008);v.gain.exponentialRampToValueAtTime(.001,t+Math.max(.02,d));o.connect(v);v.connect(audioBus);o.start(t);o.stop(t+d+.01);voices.push(o);o.onended=()=>{voices=voices.filter(x=>x!==o);o.disconnect();v.disconnect();};}

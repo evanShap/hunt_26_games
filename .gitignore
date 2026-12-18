@@ -1,3 +1,5 @@
 /.local/
 /prototypes/settings.local.js
 .DS_Store
+
+/prototypes/prize-audio.local.js

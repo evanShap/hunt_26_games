@@ -1,6 +1,6 @@
 // A 384-pixel proscenium. Actors and scenery share stage coordinates;
 // the camera moves independently so the ballroom stays continuous between shots.
-const prizeTiming={extraDance:4.32,crawlStart:10,fanfare:30.24,clue:38.72,end:40.28};
+const prizeTiming={extraDance:4.32,crawlStart:10,fanfare:30.24,chord:38.72,end:40.28};
 const prizeFilm=(()=>{
   const width=384,height=216;
   const smooth=v=>(v=Math.max(0,Math.min(1,v)),v*v*(3-2*v));
@@ -10,9 +10,10 @@ const prizeFilm=(()=>{
   canvas.setAttribute('role','img');
   canvas.setAttribute('aria-label','Two rats waltz in a moonlit ballroom. Three parakeets fly past a gold trophy as Butter crosses its face.');
   const p=canvas.getContext('2d');
+  const assets=new URL(".",document.currentScript.src);
   function loadArt(file){
     const image=new Image();
-    image.src=new URL(file,document.currentScript.src).href;
+    image.src=new URL(file,assets).href;
     return image;
   }
   const hall=loadArt('ballroom-hall.png');
@@ -74,7 +75,7 @@ const prizeFilm=(()=>{
     if(!animals.naturalWidth || t<prizeTiming.crawlStart)return;
     const age=t-prizeTiming.crawlStart;
     const turn=fade(age,4.6,8.4);
-    const across=fade(t,prizeTiming.crawlStart+4.8,prizeTiming.clue);
+    const across=fade(t,prizeTiming.crawlStart+4.8,prizeTiming.chord);
     const x=363-14*fade(age,0,5.2)+76*across;
     const y=73-3*Math.sin(across*Math.PI);
     const width=(14+21*turn)*(1+.025*Math.sin(t*1.35));
@@ -137,16 +138,123 @@ const prizeFilm=(()=>{
     }
     p.restore();
   }
-  let began=0,finished=false;
-  function start(){began=performance.now();finished=false;render(0);}
-  function frame(now){
-    if(finished)return;
-    const t=Math.max(0,(now-began)/1000);
-    render(Math.min(t,prizeTiming.end));
-    if(t>=prizeTiming.clue)$('handoffText').hidden=false;
-    finished=t>=prizeTiming.end;
+  const ballroomLabel=canvas.getAttribute('aria-label');
+  const video=document.createElement('video');
+  video.muted=true;
+  video.playsInline=true;
+  video.preload='auto';
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let began=0,phase='idle',mix,loading,source;
+
+  // Load only on Prize. A local script also works when opened directly from disk.
+  function prepareAudio(){
+    if(!audioCtx || loading)return;
+    const context=audioCtx;
+    const script=document.createElement('script');
+    script.src=new URL('council-audio.js',assets);
+    loading=true;
+    script.onload=async()=>{
+      try{
+        const bytes=Uint8Array.from(atob(window.prizeAudioBase64),c=>c.charCodeAt(0));
+        delete window.prizeAudioBase64;
+        mix=await context.decodeAudioData(bytes.buffer);
+        if(phase==='feed'||phase==='secret')playMix();
+      }catch(error){console.warn('Prize soundtrack unavailable',error);loading=false;}
+      finally{script.remove();}
+    };
+    script.onerror=()=>{script.remove();loading=false;};
+    document.head.append(script);
   }
-  return {canvas,start,frame,elapsed:()=>Math.max(0,(performance.now()-began)/1000)};
+  function playMix(){
+    if(!mix || !soundOn || !audioCtx || source)return;
+    source=audioCtx.createBufferSource();
+    source.buffer=mix;
+    // The last phrase loops without replaying the wind or the fuse failure.
+    source.loop=true;
+    source.loopStart=1884800/48000;
+    source.loopEnd=mix.duration;
+    source.connect(audioBus);
+    source.start(0,video.currentTime);
+  }
+  function stopMix(){
+    if(source){source.stop();source.disconnect();source=null;}
+  }
+  function stop(){
+    phase='idle';
+    video.pause();
+    stopMix();
+    delete $('handoff').dataset.signal;
+    $('handoff').setAttribute('aria-labelledby','handoffText');
+    canvas.remove();
+  }
+  function start(){
+    began=performance.now();
+    phase='ballroom';
+    canvas.setAttribute('aria-label',ballroomLabel);
+    $('handoff').setAttribute('aria-labelledby','handoffTitle');
+    // Reload for replays even on local servers without range requests.
+    if(!video.src)video.src=new URL('council-feed.mp4',assets);
+    video.currentTime=0;
+    video.load();
+    render(0);
+  }
+  function reveal(){
+    phase='secret';
+    video.pause();
+    p.fillStyle='#000';p.fillRect(0,0,canvas.width,canvas.height);
+    canvas.setAttribute('aria-label','Signal lost');
+    $('handoff').dataset.signal='lost';
+    const clue=$('handoffText');
+    clue.textContent=window.huntSettings?.prizeClue || 'Council Bot Secret Safe Word: PETUNIA';
+    clue.hidden=false;
+    $('handoff').setAttribute('aria-labelledby','handoffText');
+  }
+  function interference(age){
+    const w=canvas.width,h=canvas.height;
+    if(reduced.matches){
+      p.fillStyle='rgba(0,0,0,.12)';p.fillRect(0,0,w,h);return;
+    }
+    // Drag uneven strips of the last ballroom frame out of horizontal sync.
+    for(let i=0;i<12;i++){
+      const y=Math.floor(Math.random()*h),size=Math.min(h-y,2+Math.random()*60);
+      const dx=(Math.random()-.5)*w*(.05+age);
+      p.drawImage(canvas,0,y,w,size,dx,y,w,size);
+      p.fillStyle=i%2?'#b4faff66':'#ff488244';
+      p.fillRect(0,y,w,Math.random()*4);
+    }
+    p.fillStyle='rgba(0,0,0,'+age*.42+')';p.fillRect(0,0,w,h);
+  }
+  function frame(now){
+    const age=(now-began)/1000-prizeTiming.end;
+    if(phase==='ballroom'){
+      if(age<0){render(Math.max(0,age+prizeTiming.end));return;}
+      phase='glitch';
+      $('handoff').dataset.signal='cut';
+      if(soundOn && audioCtx)kitchenNoise(audioCtx.currentTime,.36,2600,.23);
+    }
+    if(phase==='glitch'){
+      if(age<.52){interference(age);return;}
+      phase='connecting';
+      if(!video.error)video.play().catch(()=>{if(phase==='connecting')reveal();});
+    }
+    if(phase==='connecting'){
+      if(video.error || age>10){reveal();return;}
+      if(video.readyState<2 || video.paused)return;
+      phase='feed';
+      canvas.setAttribute('aria-label','Council security footage from four days ago. A Snad hacks the Council Bot access terminal.');
+      playMix();
+    }
+    if(phase==='feed'){
+      if(video.ended || video.error){reveal();return;}
+      p.drawImage(video,0,0,canvas.width,canvas.height);
+    }
+  }
+  function music(){
+    prepareAudio();
+    if(phase==='ballroom')playPrizeFinale((performance.now()-began)/1000);
+    if(phase==='feed'||phase==='secret')playMix();
+  }
+  return {canvas,start,frame,stop,music,stopMix};
 })();
 
 // Compose directly against picture: fourteen bars in three, then a climbing victory fanfare.
@@ -173,5 +281,5 @@ function playPrizeFinale(offset=0){
     if(i%4===3 && t>=offset)kitchenNoise(start+t,.08,1700,.20);
   });
   [81,83,85,86,90,93].forEach((m,i)=>note(m,prizeTiming.fanfare+6.42+i*.29,.24,'square',.20+i*.014));
-  [50,69,78,86].forEach((m,i)=>note(m,prizeTiming.clue+i*.075,1.35-i*.12,i<2?'triangle':'square',i<2?.55:.18));
+  [50,69,78,86].forEach((m,i)=>note(m,prizeTiming.chord+i*.075,1.35-i*.12,i<2?'triangle':'square',i<2?.55:.18));
 }

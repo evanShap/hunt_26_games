@@ -125,3 +125,23 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
 #progressDialog form{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #progressAccept{background:#884326;border-color:#ffce77}
 #progressDialog button:focus-visible{outline:2px solid white;outline-offset:3px}
+
+/* The camera and the final clue occupy the same space as the ballroom. */
+#handoff[data-scene=prize] .stage{display:grid;grid-template-columns:minmax(0,1fr)}
+#handoff[data-scene=prize] .stage::before{display:none}
+#prizeFilm,#handoff[data-scene=prize] #handoffText{grid-area:1/1}
+#handoff[data-scene=prize] #continueTurn{grid-area:2/1;justify-self:center}
+#handoff[data-signal],#handoff[data-signal] .stage{background:black}
+#handoff[data-signal] #prizeFilm{image-rendering:auto}
+#handoff[data-signal=lost] .stage{border-color:black;box-shadow:none}
+#handoff[data-signal=lost] #handoffText{
+  place-self:center;position:relative;margin:0;padding:0 5%;
+  color:#ffe3a0;text-shadow:0 0 20px #ffb64c55;
+  font-size:clamp(19px,min(4vw,6vh),46px);
+}
+#handoff[data-signal=lost] #continueTurn{background:#080808;color:#bdbbbb;border-color:#555}
+#handoff[data-signal=lost] #continueTurn:focus-visible{outline:2px solid #ffe3a0}
+@media(prefers-reduced-motion:no-preference){
+  #handoff[data-signal=lost] #handoffText{animation:prizePulse 3.6s ease-in-out infinite}
+  @keyframes prizePulse{0%,100%{opacity:.48}50%{opacity:1}}
+}

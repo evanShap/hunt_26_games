@@ -1,5 +1,10 @@
 # Council Bot ’86 · hunt_26_games
 
+[Play the arcade](https://evanshap.github.io/hunt_26_games/) · [Watch the standalone finale](https://evanshap.github.io/hunt_26_games/finale/)
+
+The standalone player includes the full prize reveal. Press Play to start with sound. It runs independently of saved game progress.
+
+
 Council Bot has taken over the Council. To earn the next clue in a Hanukkah hunt, two players share a keyboard and pass three mandatory human proficiency tests. Pick any test, take turns after wins and losses, and collect three gold trophies.
 
 ## Play the arcade

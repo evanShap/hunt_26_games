@@ -46,7 +46,7 @@ const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
 // Older saves already own their completed cards; show those seals quietly.
 if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
-function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){prizeFilm.stop();if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   const card=arcadeChoice(k,titles[k],summary,()=>start(k));
@@ -137,7 +137,7 @@ $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidd
 function showTrophy(prize=false){$('handoffMenu').hidden=true;$('turnShutter').hidden=true;showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
-  $('handoffText').textContent=window.huntSettings?.prizeClue || 'Your prize is in <todo>!';
+  $('handoffText').textContent='';
   $('handoffText').hidden=true;
   $('handoffText').before(prizeFilm.canvas);
   prizeFilm.start();
@@ -662,11 +662,10 @@ function unlockAudio() {
     updateAudioHint();
   } catch {}
 }
-function tone(m,t,d,type,vol){if(m<0||!audioCtx)return;const o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.008);v.gain.exponentialRampToValueAtTime(.001,t+Math.max(.02,d));o.connect(v);v.connect(audioBus);o.start(t);o.stop(t+d+.01);voices.push(o);o.onended=()=>{voices=voices.filter(x=>x!==o);o.disconnect();v.disconnect();};}
-function stopTransition(){if(audioTimer!==null){clearInterval(audioTimer);audioTimer=null;}for(const o of voices){try{o.stop()}catch{}}voices=[];currentTheme=null;}
+function stopTransition(){prizeFilm.stopMix();if(audioTimer!==null){clearInterval(audioTimer);audioTimer=null;}for(const o of voices){try{o.stop()}catch{}}voices=[];currentTheme=null;}
 function playMusic(kind){stopTransition();currentTheme=kind;if(!soundOn)return;
 unlockAudio();if(!audioCtx)return;
-if(kind==='prize'){playPrizeFinale(prizeFilm.elapsed());return;}
+if(kind==='prize'){prizeFilm.music();return;}
 const start=audioCtx.currentTime+.025;
 const intro=kind==='win'||kind==='trophy'?playClearPhrase(mode,start):0;
 if(arcadeStings[kind]){playArcadeSting(arcadeStings[kind],start+intro);return;}
