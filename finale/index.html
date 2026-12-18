@@ -26,9 +26,9 @@ button:hover,button:focus-visible{color:white;outline:2px solid white;outline-of
     <div id="intro"><h1 id="handoffTitle">COUNCIL BOT ’86</h1><button id="play">Play finale</button></div>
     <p id="handoffText" aria-live="polite" hidden></p>
   </div>
-  <div><button id="replay" hidden>Replay</button> <button id="fullscreen">Fullscreen</button></div>
+  <div><button id="resumeSound" hidden>Enable sound</button> <button id="replay" hidden>Replay</button> <button id="fullscreen">Fullscreen</button></div>
 </main>
-<script src="../prototypes/kitchen-audio.js"></script>
+<script src="../prototypes/kitchen-audio.js?v=2"></script>
 <script src="../prototypes/prize-finale.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -38,17 +38,26 @@ function frame(now){
   prizeFilm.frame(now);
   if($('handoffText').hidden)animation=requestAnimationFrame(frame);
 }
+function updateSoundButton(){
+  $('resumeSound').hidden=audioCtx.state==='running';
+}
+function resumeSound(){
+  audioCtx.resume().catch(updateSoundButton);
+  updateSoundButton();
+}
+$('resumeSound').onclick=resumeSound;
 function play(){
   cancelAnimationFrame(animation);
   prizeFilm.stop();
   for(const voice of voices)voice.stop();
   if(!audioCtx){
-    audioCtx=new AudioContext();
+    audioCtx=createArcadeAudio();
+    audioCtx.onstatechange=updateSoundButton;
     audioBus=audioCtx.createGain();
     audioBus.gain.value=.175;
     audioBus.connect(audioCtx.destination);
   }
-  audioCtx.resume();
+  resumeSound();
   $('intro').hidden=true;
   $('handoffText').hidden=true;
   $('replay').hidden=false;

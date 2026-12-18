@@ -18,7 +18,7 @@ body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 <script src="reactor-art.js"></script>
 <script src="invaders.js"></script>
 <script src="kitchen.js"></script>
-<script src="kitchen-audio.js"></script>
+<script src="kitchen-audio.js?v=2"></script>
 <script src="settings.local.js"></script>
 <script>
 const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');g.scale(2,2);let mode='',player=0,keys={},last=0;const configuredNames = window.huntSettings?.playerNames;
@@ -652,7 +652,7 @@ function unlockAudio() {
   if (!soundOn) return;
   try {
     if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = createArcadeAudio();
       audioBus = audioCtx.createGain();
       audioBus.gain.value = Number($('volume').value) * .0025;
       audioBus.connect(audioCtx.destination);

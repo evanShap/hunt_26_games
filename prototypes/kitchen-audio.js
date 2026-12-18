@@ -1,3 +1,13 @@
+// Use the media playback route for the score on iOS, including in silent mode.
+function createArcadeAudio(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='playback';
+  }catch{
+    // Some browsers expose the session but restrict route changes.
+  }
+  return new (window.AudioContext || window.webkitAudioContext)();
+}
+
 // Each bar has sixteen steps. Notes are semitone offsets from the bar's bass root.
 const kitchenScores = [
   {
