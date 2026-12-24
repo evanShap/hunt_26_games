@@ -16,7 +16,7 @@ body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 <script src="prize-finale.js"></script>
 <script src="arcade-menu.js"></script>
 <script src="reactor-art.js"></script>
-<script src="invaders.js"></script>
+<script src="invaders.js?v=2"></script>
 <script src="kitchen.js"></script>
 <script src="kitchen-audio.js?v=2"></script>
 <script src="settings.local.js"></script>
@@ -130,7 +130,7 @@ $('turnPoster').replaceChildren(posterFor(mode));
 if(kind!=='start')paintResultBackdrop(mode);
 $('turnShutter').hidden=kind==='start';
 transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent=kind==='start'?"Next is "+names[player]+"'s turn!":names[player]+", you’re up!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
-  ? 'Frame '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
+  ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
   : titles[mode].toUpperCase();
 if(kind!=='start'){
   const cleared=kind==='win';
@@ -142,17 +142,17 @@ if(kind!=='start'){
   $('handoffDetail').textContent=titles[mode]+' · '+result;
 }
 if(mode==='invaders' && kind==='win'){
-  $('handoffDetail').textContent='Frame '+Math.floor(run.invaders/3)+' clear · '+run.invaderScore+' pts · ×'+run.invaderMultiplier.toFixed(2);
+  $('handoffDetail').textContent='Level '+Math.floor(run.invaders/3)+' clear · '+run.invaderScore+' pts · ×'+run.invaderMultiplier.toFixed(2);
   if(infiniteRun){
     $('cleanRibbon').hidden=!infiniteRun.clean;
-    $('handoffText').textContent=names[player]+' · Infinite frame '+(1+Math.floor(run.invaders/3));
+    $('handoffText').textContent=names[player]+' · Infinite level '+(1+Math.floor(run.invaders/3));
   }
 }
 $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
 function showTrophy(prize=false){$('handoffMenu').hidden=true;$('turnShutter').hidden=true;showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
 $('goInfinite').hidden=prize || mode!=='invaders';
 if(!$('goInfinite').hidden){
-  $('handoffDetail').textContent='3 frames clear · '+progress.invaderScore+' pts · ×'+progress.invaderMultiplier.toFixed(2);
+  $('handoffDetail').textContent='3 levels clear · '+progress.invaderScore+' pts · ×'+progress.invaderMultiplier.toFixed(2);
 }
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';

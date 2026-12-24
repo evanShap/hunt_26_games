@@ -40,11 +40,13 @@ Each wave has a fixed number of controlled Council elders above the formation. T
 
 ### Scoring and Go Infinite
 
-One frame is three waves. Both players share the score. A regular hit earns 100 points, a candle 150, an Evil Snad 250 and an elder rescue 300. Each award uses the current multiplier, rounded to the nearest point. The multiplier starts at 1×, gains 0.5× on the third wave clear and drops by 0.02× per second of active play down to 1×. Losing a ship resets it to 1×. Clearing a frame in under 25 seconds without losing a ship builds the multiplier.
+One level is three waves. Both players share the score. A regular hit earns 100 points, a candle 150, a top-hatted Snood 200, an Evil Snad 250 and an elder rescue 300. Bonuses appear next to the score. Each award uses the current multiplier, rounded to the nearest point. The multiplier starts at 1×, gains 0.5× on the third wave clear and drops by 0.02× per second of active play down to 1×. Losing a ship resets it to 1×. Clearing a level in under 25 seconds without losing a ship builds the multiplier.
 
-After frame 3, the trophy screen offers Go Infinite. Frame 4 starts with the campaign score and multiplier. Mixed formations rotate through chevrons, staggered ranks and alternating columns. Evil Snads first patrol the last wave of frame 6. Their ships track the player and flash before firing. Later pilots react faster and lead their shots. Difficulty stops increasing at frame 35 and play continues indefinitely.
+Regular volleys, elder warnings and Evil Snad shots start at randomized times. Wave 8 (level 3, wave 2) introduces one hidden reinforcement. Every seven waves the reserve grows by one. When a regular enemy falls, the column shifts down and a replacement drops from the top until the reserve runs out.
 
-Players alternate on frame clears. Each new frame supplies three ships and the center candle. Losing the last ship ends the run. Retry restores the frame 4 starting score and multiplier. Returning to the menu or reloading leaves the campaign trophy intact and discards the infinite run.
+After level 3, the trophy screen offers Go Infinite. Level 4 starts with the campaign score and multiplier. Mixed formations rotate through chevrons, staggered ranks and alternating columns. Evil Snads first patrol the last wave of level 6. Their ships track the player and flash before firing. Later pilots react faster and lead their shots. Their patrols cross the elders’ flight path. Starting at level 5, some Snoods wear top hats and bow ties. They aim at the ship and fire 34% faster projectiles. Movement speed and shot cadence plateau at level 35.
+
+Players alternate on level clears. Each new level supplies three ships and the center candle. Losing the last ship ends the run. Retry restores the level 4 starting score and multiplier. Returning to the menu or reloading leaves the campaign trophy intact and discards the infinite run.
 
 ## 3. Chromatic Reactor
 

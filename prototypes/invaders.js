@@ -63,7 +63,7 @@ const elderCounts=[0,0,1, 0,1,2, 1,2,3];
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
 let hitFlashes=[],firedRadius=-1;
 // Campaign checkpoints live in progress. Infinite runs only use a private copy.
-let infiniteRun=null, run, difficulty, scorePopups;
+let infiniteRun=null, run, difficulty, scoreBonus, reserves;
 function startInfinite(){
   infiniteRun={
     invaders:9,invaderSpares:2,candles:{...progress.candles,drops:[]},
@@ -72,16 +72,21 @@ function startInfinite(){
   attempts=0;
   initInvaders();
 }
-function frameDifficulty(level,waveIndex){
+function levelDifficulty(level,waveIndex){
   const n=Math.min(32,level-2);
-  // Introduce one patrol wave, then two, then a full patrol every frame.
-  const patrolWaves=Math.min(6,Math.floor(n/3));
+  // Introduce one patrol wave, then two, then a full patrol every level.
+  const patrolWaves=Math.min(6,Math.floor((n+.5)/3.5));
   return {
     size:Math.min(20,9+Math.floor(n*.55)),
-    sway:.95+.034*n, speed:76+1.8*n, interval:1.24-.021*n,
+    sway:.95+.034*n, speed:76+1.8*n, interval:1.44-.022*n,
     hunters:Math.floor((patrolWaves+waveIndex)/3),
     skill:n/32
   };
+}
+// Compress the early half of the cycle into its first quarter.
+function openingDelay(period){
+  const phase=Math.random()-.5;
+  return period*(phase<0 ? -phase*.5 : phase);
 }
 function alienX(a){return a.hunter?a.x:a.x+offset;}
 function updateHunter(a,dt,vx){
@@ -94,14 +99,15 @@ function updateHunter(a,dt,vx){
   }
   const step=(24+42*skill)*dt;
   a.x=Math.max(16,Math.min(240,a.x+Math.max(-step,Math.min(step,a.target-a.x))));
+  a.y=47+5*Math.sin(elapsed*2+a.phase);
   a.cooldown-=dt;
   if(a.cooldown<=0){
-    const speed=difficulty.speed*.86;
+    const speed=difficulty.speed*1.32;
     const travel=(200-a.y)/speed;
-    const error=(Math.random()-.5)*52*(1-skill);
-    const aim=(ship+error-a.x)/travel+vx*skill*.7;
+    const error=(Math.random()-.5)*31*(1-skill);
+    const aim=(ship+error-a.x)/travel+vx*(.12+skill*.62);
     bombs.push({x:a.x,y:a.y+8,vx:Math.max(-85,Math.min(85,aim)),speed});
-    a.cooldown=2.7-1.25*skill;
+    a.cooldown=1.65-.68*skill;
     invaderSound('volley');
   }
 }
@@ -118,48 +124,95 @@ function drawHunter(a){
   }
   rect(x-2,y+5,5,3,lamp);
 }
-function awardInvaderPoints(base,target){
+function drawFormalSnood(x,y){
+  rect(x-4,y-14,9,7,'#090919');
+  rect(x-3,y-14,7,1,'#b4a2e7');
+  rect(x-4,y-10,9,2,'#fa476e');
+  rect(x-7,y-8,15,2,'#231635');
+  rect(x-7,y-7,15,1,'#debbff');
+  for(const side of [-1,1]){
+    rect(x+side*4-1,y,3,5,'#ec315d');
+    rect(x+side*2-1,y+1,3,3,'#ff6686');
+  }
+  rect(x-1,y+1,3,3,'#ffdc82');
+}
+function awardInvaderPoints(base){
   const points=Math.round(base*run.invaderMultiplier);
   run.invaderScore+=points;
-  scorePopups.push({points,x:target.x,y:target.y,age:0});
+  scoreBonus={points:points+(scoreBonus?.points??0),age:0};
+}
+function dressSnood(a,level){
+  a.formal=a.species===1 && level>=4 && Math.random()<Math.min(.85,.15+.045*(level-4));
+}
+// The column above a vacancy moves down one slot, leaving its top open.
+function reinforce(hit,level){
+  if(!reserves || hit.hunter)return;
+  reserves--;
+  let slot=hit.slot;
+  while(slot>=5){
+    const above=aliens.find(a=>a.alive && a.slot===slot-5);
+    if(!above)break;
+    above.slot=slot;
+    slot-=5;
+  }
+  const newcomer={alive:true,slot,y:18,phase:Math.random()*Math.PI,rate:1,gesture:Math.floor(Math.random()*3),
+    species:infiniteRun?Math.floor(Math.random()*3):attemptWave%3};
+  dressSnood(newcomer,level);
+  moveToSlot(newcomer,0);
+  aliens.push(newcomer);
+}
+function moveToSlot(a,dt){
+  const col=a.slot%5,row=Math.floor(a.slot/5);
+  const pattern=difficulty?(attemptWave+Math.floor(attemptWave/3))%3:-1;
+  const x=40+col*43+(pattern===1?(row%2?8:-8):0);
+  a.x=a.x===undefined?x:a.x+Math.max(-80*dt,Math.min(80*dt,x-a.x));
+  let target=72+row*(difficulty?22:27);
+  if(pattern===0)target+=6-4*Math.abs(col-2);
+  if(pattern===2)target+=col%2?5:-2;
+  a.y=a.y===undefined?target:Math.min(target,a.y+dt*105);
 }
 function initInvaders(startX=128){
-  scorePopups=[];
+  scoreBonus=null;
   run=infiniteRun??progress;
   run.invaderScore??=0;
   run.invaderMultiplier??=1;
   const wave=run.invaders, level=Math.floor(wave/3);
-  difficulty=infiniteRun?frameDifficulty(level,wave%3):null;
+  reserves=wave<7?0:1+Math.floor((wave-7)/7);
+  difficulty=infiniteRun?levelDifficulty(level,wave%3):null;
   if(!Number.isInteger(run.invaderSpares)) run.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
-  firedRadius=-1;hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
+  firedRadius=-1;hitFlashes=[];waveExit=null;shipHit=null;ship=startX;
+  aliens=[];shots=[];bombs=[];fire=0;offset=0;elapsed=0;
+  enemyFire=openingDelay(difficulty?.interval??1.25-level*.12);
   const firstGesture=Math.floor(Math.random()*3);
-  for(let i=0;i<(difficulty?.size??5+level*2);i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*(difficulty?22:27),alive:true,
-    gesture:(firstGesture+i)%3,phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20});
+  const size=difficulty?.size??5+level*2;
+  const pattern=(wave+level)%3;
+  for(let i=0;i<size;i++){
+    const species=difficulty?(firstGesture+i%5+Math.floor(i/5)*(pattern+1))%3:wave%3;
+    const a={slot:i,species,alive:true,gesture:(firstGesture+i)%3,
+      phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20};
+    dressSnood(a,level);
+    moveToSlot(a,0);
+    aliens.push(a);
+  }
   if(difficulty){
     if(wave%3===0)run.clean=true;
-    // Rotate between chevrons, staggered ranks, and alternating columns.
-    const pattern=(wave+level)%3;
-    aliens.forEach((a,i)=>{
-      const col=i%5,row=Math.floor(i/5);
-      a.species=(firstGesture+col+row*(pattern+1))%3;
-      if(pattern===0)a.y+=6-4*Math.abs(col-2);
-      if(pattern===1)a.x+=row%2?8:-8;
-      if(pattern===2)a.y+=col%2?5:-2;
-    });
     for(let i=0;i<difficulty.hunters;i++){
-      aliens.push({hunter:true,alive:true,x:i?218:38,y:156+i*16,think:0,cooldown:1.7+i*.8});
+      aliens.push({hunter:true,alive:true,x:i?218:38,y:47,phase:i*Math.PI,think:0,cooldown:openingDelay(1.65-.68*difficulty.skill)});
     }
   }
   const gear=run.candles??={pairs:0,clock:0};
   gear.drops??=gear.drop?[gear.drop]:[];
   delete gear.drop;
   gear.interval??=candleInterval();
-  const count=difficulty?Math.min(1+wave%3,1+Math.floor((level-3)/9)):elderCounts[wave];
+  // Give early infinite levels one wave without the elders' three-way volleys.
+  const count=difficulty
+    ? Math.min(wave%3+(level>=10?1:0),1+Math.floor((level-3)/9))
+    : elderCounts[wave];
   elders=Array.from({length:count},(_,i)=>({
     x:256*(i+1)/(count+1),y:46,vx:0,vy:0,turn:0,
-    cooldown:1.9+i*.55,warning:0,freed:false
+    cooldown:openingDelay(2.9)+(difficulty ? .75 : 0),warning:0,freed:false
   }));
 }
 function drawMenorah(x,litRadius=4,flashRadius=-1) {
@@ -259,9 +312,9 @@ function animateShipHit(dt){
     if(infiniteRun){
       showTurn('loss',startInfinite);
       $('handoffTitle').textContent='Game over';
-      $('handoffText').textContent=Math.floor(run.invaders/3)+' frames cleared';
+      $('handoffText').textContent=Math.floor(run.invaders/3)+' levels cleared';
       $('handoffDetail').textContent='INFINITE · '+run.invaderScore+' PTS';
-      $('continueTurn').textContent='RETRY FROM FRAME 4';
+      $('continueTurn').textContent='RETRY FROM LEVEL 4';
     }else loseRound();
   }
 }
@@ -311,7 +364,7 @@ function updateElder(e,dt,level){
       if(e.warning<=0){
         invaderSound('heavy');
         for(const vx of [-18,0,18])bombs.push({x:e.x,y:e.y+10,vx,speed:attempts>=3?56:difficulty?difficulty.speed+9:77+level*4,heavy:true});
-        e.cooldown=attempts>=3?3.6:2.9;
+        e.cooldown=attempts>=3?3.6:difficulty?4.1-difficulty.skill:2.9;
       }
     }else if(e.cooldown<=0)e.warning=.65;
   }
@@ -320,7 +373,7 @@ function updateElder(e,dt,level){
 // Only live Invaders frames advance this clock. Wave initialization leaves it intact.
 function candleInterval(){return 5+Math.random()*5;}
 function collectCandle(drop){
-  awardInvaderPoints(150,drop);
+  awardInvaderPoints(150);
   run.candles.pairs=Math.min(4,run.candles.pairs+1);
   run.candles.drops=run.candles.drops.filter(other=>other!==drop && run.candles.pairs<4);
   invaderSound('candle');
@@ -375,24 +428,34 @@ function invaders(dt){
   offset=Math.sin(elapsed*(difficulty?.sway??.65+level*.15))*19;
   const live=aliens.filter(a=>a.alive);
   const formation=live.filter(a=>!a.hunter);
+  for(const a of formation)moveToSlot(a,dt);
+  const ready=formation.filter(a=>a.y>=64);
   for(const a of live)if(a.hunter)updateHunter(a,dt,dt?(ship-oldShip)/dt:0);
   enemyFire-=dt;
-  if(enemyFire<=0&&formation.length){
-    const a=formation[Math.floor(Math.random()*formation.length)];
+  if(enemyFire<=0&&ready.length){
+    const a=ready[Math.floor(Math.random()*ready.length)];
     const spread = level === 0 || (difficulty && Math.random()>.15+difficulty.skill) ? [0] : [-11, 11];
     invaderSound('volley');
-    for(const vx of spread) bombs.push({x:a.x+offset,y:a.y+8,vx,speed:attempts>=3?42:difficulty?.speed??58+level*9});
+    const baseSpeed=attempts>=3?42:difficulty?.speed??58+level*9;
+    const speed=baseSpeed*(a.formal?1.34:1);
+    const aim=a.formal?Math.max(-95,Math.min(95,(ship-alienX(a))*speed/(200-a.y))):0;
+    for(const vx of spread)bombs.push({x:alienX(a),y:a.y+8,vx:aim+vx,speed});
     enemyFire=attempts>=3?1.6:difficulty?.interval??1.25-level*.12;
   }
   rect(0,0,256,240,'#10182b');
   txt(infiniteRun?'INFINITE':'COUNCIL INVADERS',8,12);
   txt(names[player].toUpperCase(),8,24);
   for(let i=0;i<45;i++)rect((i*73)%256,35+(i*37)%178,1,1,'#7888ab');
-  for(const a of live)if(a.hunter)drawHunter(a);else invaderPortrait(a.species??species,a.x+offset,a.y,elapsed*a.rate+a.phase,a.gesture);
+  for(const a of formation){
+    if(a.y<34)continue;
+    invaderPortrait(a.species,alienX(a),a.y,elapsed*a.rate+a.phase,a.gesture);
+    if(a.formal)drawFormalSnood(alienX(a),a.y);
+  }
   for(const e of elders){
     if(!waveExit)updateElder(e,dt,level);
     else{e.y-=dt*34;drawElder(e);}
   }
+  for(const a of live)if(a.hunter)drawHunter(a);
   elders=elders.filter(e=>e.y>=18);
   if(!waveExit || species!==2)updateCandleDrop(dt);
   for(const s of shots){
@@ -401,10 +464,11 @@ function invaders(dt){
     if(bubble){
       collectCandle(bubble);s.y=-20;continue;
     }
-    const hit=live.find(a=>a.alive&&Math.abs(s.x-alienX(a))<9&&Math.abs(s.y-a.y)<10);
+    const hit=live.find(a=>a.alive&&a.y>=34&&Math.abs(s.x-alienX(a))<9&&Math.abs(s.y-a.y)<10);
     if(hit){
-      awardInvaderPoints(hit.hunter?250:100,{x:alienX(hit),y:hit.y});
+      awardInvaderPoints(hit.hunter?250:hit.formal?200:100);
       invaderSound('deactivate');hit.alive=false;s.y=-20;
+      reinforce(hit,level);
       if(!aliens.some(a=>a.alive)){
         waveExit={time:0,x:alienX(hit),y:hit.y};
         run.invaders++;
@@ -420,7 +484,7 @@ function invaders(dt){
     }
     const elder=elders.find(e=>!e.freed&&Math.abs(s.x-e.x)<12&&Math.abs(s.y-e.y)<11);
     if(elder){
-      awardInvaderPoints(300,elder);
+      awardInvaderPoints(300);
       invaderSound('rescue');elder.freed=true;elder.freedAt=elapsed;elder.warning=0;s.y=-20;
     }
   }
@@ -442,13 +506,7 @@ function invaders(dt){
     g.restore();
   }
   hitFlashes=hitFlashes.filter(hit=>hit.age<.18);
-  for(const bonus of scorePopups){
-    bonus.age+=dt;
-    const x=Math.max(1,Math.min(230,bonus.x-9)), y=Math.max(32,bonus.y-6-bonus.age*24);
-    txt('+'+bonus.points,x+1,y+1,'#10182b');
-    txt('+'+bonus.points,x,y,'#ffe490');
-  }
-  scorePopups=scorePopups.filter(bonus=>bonus.age<.45);
+  aliens=aliens.filter(a=>a.alive);
   shots=shots.filter(s=>s.y>29);
   let collided=false;
   for(const b of bombs){
@@ -466,10 +524,14 @@ function invaders(dt){
     drawMenorah(0,0);
     g.restore();
   }
-  txt('SCORE '+run.invaderScore,108,12,'#ffdc80');
-  txt('x'+run.invaderMultiplier.toFixed(2),108,24,'#81f6ec');
+  txt('SCORE '+run.invaderScore,96,12,'#ffdc80');
+  txt('x'+run.invaderMultiplier.toFixed(2),96,24,'#81f6ec');
+  if(scoreBonus){
+    txt('+'+scoreBonus.points,171,12,'#ffe490');
+    if((scoreBonus.age+=dt)>.45)scoreBonus=null;
+  }
   if(difficulty?.hunters)txt('EVIL SNAD',179,222,'#ff8787');
-  txt('FRAME '+(level+1)+'   WAVE '+(species+1)+'/3   '+(infiniteRun?'MIXED':invaderSpecies[species].toUpperCase()),8,222);
+  txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+(infiniteRun?'MIXED':invaderSpecies[species].toUpperCase()),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
   if(!waveExit){
     if(collided){takeInvaderHit();animateShipHit(0);}
