@@ -145,3 +145,10 @@ body:has(#menu:not([hidden])) #status{margin:18px auto;color:#ffc982;font-weight
   #handoff[data-signal=lost] #handoffText{animation:prizePulse 3.6s ease-in-out infinite}
   @keyframes prizePulse{0%,100%{opacity:.48}50%{opacity:1}}
 }
+
+#goInfinite{
+  background:#80f4dc;color:#102440;border:3px solid #fff6c9;
+  font:italic 1000 26px Impact,'Arial Black',sans-serif;
+  box-shadow:4px 4px #000;padding:12px 26px;margin:16px 12px 0;
+}
+#goInfinite:is(:hover,:focus-visible){background:#ffdf93;outline:3px solid white}

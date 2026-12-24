@@ -38,6 +38,14 @@ The clue drawings establish the silhouettes: a tufted Sneed with round eyes and 
 
 Each wave has a fixed number of controlled Council elders above the formation. The three waves contain 0/0/1 elders on level one, 0/1/2 on level two and 1/2/3 on level three. The elder wanders erratically and flashes a warning before firing three larger, faster bolts. A player pulse frees the elder, who departs safely. Clearing the alien formation completes the wave. The encounter is a Council Bot simulation. The gameplay track is *Pocket Kaiju*.
 
+### Scoring and Go Infinite
+
+One frame is three waves. Both players share the score. A regular hit earns 100 points, a candle 150, an Evil Snad 250 and an elder rescue 300. Each award uses the current multiplier, rounded to the nearest point. The multiplier starts at 1×, gains 0.5× on the third wave clear and drops by 0.02× per second of active play down to 1×. Losing a ship resets it to 1×. Clearing a frame in under 25 seconds without losing a ship builds the multiplier.
+
+After frame 3, the trophy screen offers Go Infinite. Frame 4 starts with the campaign score and multiplier. Mixed formations rotate through chevrons, staggered ranks and alternating columns. Evil Snads first patrol the last wave of frame 6. Their ships track the player and flash before firing. Later pilots react faster and lead their shots. Difficulty stops increasing at frame 35 and play continues indefinitely.
+
+Players alternate on frame clears. Each new frame supplies three ships and the center candle. Losing the last ship ends the run. Retry restores the frame 4 starting score and multiplier. Returning to the menu or reloading leaves the campaign trophy intact and discards the infinite run.
+
 ## 3. Chromatic Reactor
 
 Mix two crystal lights at every difficulty. Each level rotates through five hue centers. With each stored crystal, move the two inputs farther apart and narrow the scoring wedge for the next shot. A drain eases both. The opening shot uses an 18° gap and ±36° target; the hardest shot uses a 74° gap and ±18° target. Add their RGB channels without clipping and display the resulting hue at the common saturation and brightness. Spin a 120° hue window on a shallow 44° arc. Use the same mapping for the displayed wedge, grading and laser impact. Indicate an off-scale result at the appropriate edge.

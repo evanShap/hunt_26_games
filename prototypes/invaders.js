@@ -62,20 +62,101 @@ let ship, aliens, shots, bombs, fire, enemyFire, offset, elders;
 const elderCounts=[0,0,1, 0,1,2, 1,2,3];
 let attempts=0, attemptWave=-1, shipHit=null, waveExit=null;
 let hitFlashes=[],firedRadius=-1;
+// Campaign checkpoints live in progress. Infinite runs only use a private copy.
+let infiniteRun=null, run, difficulty, scorePopups;
+function startInfinite(){
+  infiniteRun={
+    invaders:9,invaderSpares:2,candles:{...progress.candles,drops:[]},
+    invaderScore:progress.invaderScore,invaderMultiplier:progress.invaderMultiplier
+  };
+  attempts=0;
+  initInvaders();
+}
+function frameDifficulty(level,waveIndex){
+  const n=Math.min(32,level-2);
+  // Introduce one patrol wave, then two, then a full patrol every frame.
+  const patrolWaves=Math.min(6,Math.floor(n/3));
+  return {
+    size:Math.min(20,9+Math.floor(n*.55)),
+    sway:.95+.034*n, speed:76+1.8*n, interval:1.24-.021*n,
+    hunters:Math.floor((patrolWaves+waveIndex)/3),
+    skill:n/32
+  };
+}
+function alienX(a){return a.hunter?a.x:a.x+offset;}
+function updateHunter(a,dt,vx){
+  const skill=difficulty.skill;
+  // Sample a destination periodically. Better pilots lead moving targets.
+  a.think-=dt;
+  if(a.think<=0){
+    a.target=ship+vx*skill*.32;
+    a.think=.62-.48*skill;
+  }
+  const step=(24+42*skill)*dt;
+  a.x=Math.max(16,Math.min(240,a.x+Math.max(-step,Math.min(step,a.target-a.x))));
+  a.cooldown-=dt;
+  if(a.cooldown<=0){
+    const speed=difficulty.speed*.86;
+    const travel=(200-a.y)/speed;
+    const error=(Math.random()-.5)*52*(1-skill);
+    const aim=(ship+error-a.x)/travel+vx*skill*.7;
+    bombs.push({x:a.x,y:a.y+8,vx:Math.max(-85,Math.min(85,aim)),speed});
+    a.cooldown=2.7-1.25*skill;
+    invaderSound('volley');
+  }
+}
+function drawHunter(a){
+  const {x,y}=a, lamp=a.cooldown<.45?'#fff398':'#ff455c';
+  invaderPortrait(2,x,y-3,elapsed,0);
+  rect(x-12,y+1,25,4,'#ab234e');
+  rect(x-9,y,19,2,'#ff7974');
+  rect(x-7,y+5,15,2,'#6b2953');
+  for(const side of [-1,1]){
+    rect(x+side*10-1,y-3,3,5,'#ed4058');
+    rect(x+side*8-1,y+4,3,2+Math.floor(elapsed*12)%3,'#65e7ff');
+    rect(x+side*3-1,y-5,3,2,'#ff3851');
+  }
+  rect(x-2,y+5,5,3,lamp);
+}
+function awardInvaderPoints(base,target){
+  const points=Math.round(base*run.invaderMultiplier);
+  run.invaderScore+=points;
+  scorePopups.push({points,x:target.x,y:target.y,age:0});
+}
 function initInvaders(startX=128){
-  const wave=progress.invaders, level=Math.floor(wave/3);
-  if(!Number.isInteger(progress.invaderSpares)) progress.invaderSpares=2;
+  scorePopups=[];
+  run=infiniteRun??progress;
+  run.invaderScore??=0;
+  run.invaderMultiplier??=1;
+  const wave=run.invaders, level=Math.floor(wave/3);
+  difficulty=infiniteRun?frameDifficulty(level,wave%3):null;
+  if(!Number.isInteger(run.invaderSpares)) run.invaderSpares=2;
   if(attemptWave!==wave) attempts=0;
   attemptWave=wave;
   firedRadius=-1;hitFlashes=[];waveExit=null;shipHit=null;ship=startX;aliens=[];shots=[];bombs=[];fire=0;enemyFire=1;offset=0;elapsed=0;
   const firstGesture=Math.floor(Math.random()*3);
-  for(let i=0;i<5+level*2;i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*27,alive:true,
+  for(let i=0;i<(difficulty?.size??5+level*2);i++) aliens.push({x:40+(i%5)*43,y:72+Math.floor(i/5)*(difficulty?22:27),alive:true,
     gesture:(firstGesture+i)%3,phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20});
-  const gear=progress.candles??={pairs:0,clock:0};
+  if(difficulty){
+    if(wave%3===0)run.clean=true;
+    // Rotate between chevrons, staggered ranks, and alternating columns.
+    const pattern=(wave+level)%3;
+    aliens.forEach((a,i)=>{
+      const col=i%5,row=Math.floor(i/5);
+      a.species=(firstGesture+col+row*(pattern+1))%3;
+      if(pattern===0)a.y+=6-4*Math.abs(col-2);
+      if(pattern===1)a.x+=row%2?8:-8;
+      if(pattern===2)a.y+=col%2?5:-2;
+    });
+    for(let i=0;i<difficulty.hunters;i++){
+      aliens.push({hunter:true,alive:true,x:i?218:38,y:156+i*16,think:0,cooldown:1.7+i*.8});
+    }
+  }
+  const gear=run.candles??={pairs:0,clock:0};
   gear.drops??=gear.drop?[gear.drop]:[];
   delete gear.drop;
   gear.interval??=candleInterval();
-  const count=elderCounts[wave];
+  const count=difficulty?Math.min(1+wave%3,1+Math.floor((level-3)/9)):elderCounts[wave];
   elders=Array.from({length:count},(_,i)=>({
     x:256*(i+1)/(count+1),y:46,vx:0,vy:0,turn:0,
     cooldown:1.9+i*.55,warning:0,freed:false
@@ -132,13 +213,15 @@ function invaderSound(kind){
     quiet?.045:.085,kind==='pulse'||kind==='deactivate'?'square':'triangle',quiet?.085:.27));
 }
 function takeInvaderHit(){
-  const spare=progress.invaderSpares>0;
-  markRoundFault(Math.floor(progress.invaders/3));
+  const spare=run.invaderSpares>0;
+  run.invaderMultiplier=1;
+  if(infiniteRun)run.clean=false;
+  else markRoundFault(Math.floor(run.invaders/3));
   attempts++;
-  progress.invaderSpares=spare ? progress.invaderSpares-1 : 2;
-  const lostPairs=progress.candles.pairs;
-  progress.candles.pairs=0;
-  save(spare?player:1-player);
+  run.invaderSpares=spare ? run.invaderSpares-1 : infiniteRun?0:2;
+  const lostPairs=run.candles.pairs;
+  run.candles.pairs=0;
+  if(!infiniteRun)save(spare?player:1-player);
   const snapshot=document.createElement('canvas');
   snapshot.width=c.width;snapshot.height=c.height;
   const ctx=snapshot.getContext('2d');
@@ -152,7 +235,7 @@ function animateShipHit(dt){
   hit.time+=dt;
   g.drawImage(hit.snapshot,0,0,256,240);
   if(hit.spare){
-    const x=242-progress.invaderSpares*22;
+    const x=242-run.invaderSpares*22;
     rect(x-10,6,21,18,'#11141a');
     g.save();g.translate(x,16);g.scale(.5,.5);g.translate(0,-200);
     g.globalAlpha=.48;drawMenorah(0,-1);g.restore();
@@ -170,9 +253,16 @@ function animateShipHit(dt){
   if(hit.spare){
     ship=128;shots=[];bombs=[];fire=0;enemyFire=1.25;
     elders.forEach((e,i)=>{e.warning=0;e.cooldown=1.9+i*.55;});
+    for(const a of aliens)if(a.hunter)a.cooldown=Math.max(1.25,a.cooldown);
     invaderSound('spare');
   }else{
-    loseRound();
+    if(infiniteRun){
+      showTurn('loss',startInfinite);
+      $('handoffTitle').textContent='Game over';
+      $('handoffText').textContent=Math.floor(run.invaders/3)+' frames cleared';
+      $('handoffDetail').textContent='INFINITE · '+run.invaderScore+' PTS';
+      $('continueTurn').textContent='RETRY FROM FRAME 4';
+    }else loseRound();
   }
 }
 
@@ -220,7 +310,7 @@ function updateElder(e,dt,level){
       e.warning-=dt;
       if(e.warning<=0){
         invaderSound('heavy');
-        for(const vx of [-18,0,18])bombs.push({x:e.x,y:e.y+10,vx,speed:attempts>=3?56:77+level*4,heavy:true});
+        for(const vx of [-18,0,18])bombs.push({x:e.x,y:e.y+10,vx,speed:attempts>=3?56:difficulty?difficulty.speed+9:77+level*4,heavy:true});
         e.cooldown=attempts>=3?3.6:2.9;
       }
     }else if(e.cooldown<=0)e.warning=.65;
@@ -230,13 +320,14 @@ function updateElder(e,dt,level){
 // Only live Invaders frames advance this clock. Wave initialization leaves it intact.
 function candleInterval(){return 5+Math.random()*5;}
 function collectCandle(drop){
-  progress.candles.pairs=Math.min(4,progress.candles.pairs+1);
-  progress.candles.drops=progress.candles.drops.filter(other=>other!==drop && progress.candles.pairs<4);
+  awardInvaderPoints(150,drop);
+  run.candles.pairs=Math.min(4,run.candles.pairs+1);
+  run.candles.drops=run.candles.drops.filter(other=>other!==drop && run.candles.pairs<4);
   invaderSound('candle');
-  save(progress.nextPlayer??player);
+  if(!infiniteRun)save(run.nextPlayer??player);
 }
 function updateCandleDrop(dt){
-  const gear=progress.candles;
+  const gear=run.candles;
   gear.clock+=dt;
   if(gear.clock>=gear.interval){
     gear.clock-=gear.interval;
@@ -270,28 +361,34 @@ function invaders(dt){
   if(shipHit){animateShipHit(dt);return;}
   const wave=attemptWave,level=Math.floor(wave/3),species=wave%3;
   elapsed+=dt;
+  if(!waveExit)run.invaderMultiplier=Math.max(1,run.invaderMultiplier-dt/50);
+  const oldShip=ship;
   ship=Math.max(18,Math.min(238,ship+((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*105*dt));
   fire-=dt;
   if(keys.Space && fire<=0){
-    const pairs=progress.candles.pairs;
+    const pairs=run.candles.pairs;
     for(let i=-pairs;i<=pairs;i++){
       shots.push({x:ship+i*4,y:i===0?185:191});
     }
     firedRadius=pairs;fire=.19;invaderSound('pulse');
   }
-  offset=Math.sin(elapsed*(.65+level*.15))*19;
+  offset=Math.sin(elapsed*(difficulty?.sway??.65+level*.15))*19;
   const live=aliens.filter(a=>a.alive);
+  const formation=live.filter(a=>!a.hunter);
+  for(const a of live)if(a.hunter)updateHunter(a,dt,dt?(ship-oldShip)/dt:0);
   enemyFire-=dt;
-  if(enemyFire<=0&&live.length){
-    const a=live[Math.floor(Math.random()*live.length)];
-    const spread = level === 0 ? [0] : [-11, 11];
+  if(enemyFire<=0&&formation.length){
+    const a=formation[Math.floor(Math.random()*formation.length)];
+    const spread = level === 0 || (difficulty && Math.random()>.15+difficulty.skill) ? [0] : [-11, 11];
     invaderSound('volley');
-    for(const vx of spread) bombs.push({x:a.x+offset,y:a.y+8,vx,speed:attempts>=3?42:58+level*9});
-    enemyFire=attempts>=3?1.6:1.25-level*.12;
+    for(const vx of spread) bombs.push({x:a.x+offset,y:a.y+8,vx,speed:attempts>=3?42:difficulty?.speed??58+level*9});
+    enemyFire=attempts>=3?1.6:difficulty?.interval??1.25-level*.12;
   }
-  bg();
+  rect(0,0,256,240,'#10182b');
+  txt(infiniteRun?'INFINITE':'COUNCIL INVADERS',8,12);
+  txt(names[player].toUpperCase(),8,24);
   for(let i=0;i<45;i++)rect((i*73)%256,35+(i*37)%178,1,1,'#7888ab');
-  for(const a of live)invaderPortrait(species,a.x+offset,a.y,elapsed*a.rate+a.phase,a.gesture);
+  for(const a of live)if(a.hunter)drawHunter(a);else invaderPortrait(a.species??species,a.x+offset,a.y,elapsed*a.rate+a.phase,a.gesture);
   for(const e of elders){
     if(!waveExit)updateElder(e,dt,level);
     else{e.y-=dt*34;drawElder(e);}
@@ -300,27 +397,30 @@ function invaders(dt){
   if(!waveExit || species!==2)updateCandleDrop(dt);
   for(const s of shots){
     s.y-=190*dt;drawInvaderShot(s.x,s.y,'pulse');
-    const bubble=progress.candles.drops.find(drop=>Math.hypot(s.x-drop.x,s.y-drop.y)<=10);
+    const bubble=run.candles.drops.find(drop=>Math.hypot(s.x-drop.x,s.y-drop.y)<=10);
     if(bubble){
       collectCandle(bubble);s.y=-20;continue;
     }
-    const hit=live.find(a=>a.alive&&Math.abs(s.x-a.x-offset)<9&&Math.abs(s.y-a.y)<10);
+    const hit=live.find(a=>a.alive&&Math.abs(s.x-alienX(a))<9&&Math.abs(s.y-a.y)<10);
     if(hit){
+      awardInvaderPoints(hit.hunter?250:100,{x:alienX(hit),y:hit.y});
       invaderSound('deactivate');hit.alive=false;s.y=-20;
       if(!aliens.some(a=>a.alive)){
-        waveExit={time:0,x:hit.x+offset,y:hit.y};
-        progress.invaders++;
+        waveExit={time:0,x:alienX(hit),y:hit.y};
+        run.invaders++;
         if(species===2){
-          progress.invaderSpares=2;
-          progress.candles.pairs=0;
-          progress.candles.drops=[];
+          run.invaderMultiplier+=.5;
+          run.invaderSpares=2;
+          run.candles.pairs=0;
+          run.candles.drops=[];
         }
-        save(species===2?1-player:player);
-      }else hitFlashes.push({x:hit.x+offset,y:hit.y,age:0});
+        if(!infiniteRun)save(species===2?1-player:player);
+      }else hitFlashes.push({species:hit.hunter?2:hit.species??species,x:alienX(hit),y:hit.y,age:0});
       continue;
     }
     const elder=elders.find(e=>!e.freed&&Math.abs(s.x-e.x)<12&&Math.abs(s.y-e.y)<11);
     if(elder){
+      awardInvaderPoints(300,elder);
       invaderSound('rescue');elder.freed=true;elder.freedAt=elapsed;elder.warning=0;s.y=-20;
     }
   }
@@ -329,10 +429,10 @@ function invaders(dt){
     const f=Math.min(1,hit.age/.18);
     g.save();g.globalAlpha=1-f;
     for(const side of [-1,1]){
-      if(species===0){
+      if(hit.species===0){
         const x=hit.x+side*6,y=hit.y-2-f*4;
         rect(x-1,y,3,2,ink[4]);rect(x-1,y-2,1,2,ink[5]);rect(x+1,y-2,1,2,ink[5]);
-      }else if(species===1){
+      }else if(hit.species===1){
         const x=hit.x+side*(5-3*f);
         rect(x,hit.y+2,1,4,ink[4]);rect(x-1,hit.y+5,3,1,ink[5]);
       }else{
@@ -342,6 +442,13 @@ function invaders(dt){
     g.restore();
   }
   hitFlashes=hitFlashes.filter(hit=>hit.age<.18);
+  for(const bonus of scorePopups){
+    bonus.age+=dt;
+    const x=Math.max(1,Math.min(230,bonus.x-9)), y=Math.max(32,bonus.y-6-bonus.age*24);
+    txt('+'+bonus.points,x+1,y+1,'#10182b');
+    txt('+'+bonus.points,x,y,'#ffe490');
+  }
+  scorePopups=scorePopups.filter(bonus=>bonus.age<.45);
   shots=shots.filter(s=>s.y>29);
   let collided=false;
   for(const b of bombs){
@@ -350,8 +457,8 @@ function invaders(dt){
     if(Math.abs(b.x-ship)<(b.heavy?11:9)&&Math.abs(b.y-208)<9)collided=true;
   }
   bombs=bombs.filter(b=>b.y<240);
-  drawMenorah(ship,progress.candles.pairs,fire>.12?firedRadius:-1);
-  for(let i=0;i<progress.invaderSpares;i++){
+  drawMenorah(ship,run.candles.pairs,fire>.12?firedRadius:-1);
+  for(let i=0;i<run.invaderSpares;i++){
     g.save();
     g.translate(242-i*22,16);
     g.scale(.5,.5);
@@ -359,7 +466,10 @@ function invaders(dt){
     drawMenorah(0,0);
     g.restore();
   }
-  txt('LEVEL '+(level+1)+'   WAVE '+(species+1)+'/3   '+invaderSpecies[species].toUpperCase(),8,222);
+  txt('SCORE '+run.invaderScore,108,12,'#ffdc80');
+  txt('x'+run.invaderMultiplier.toFixed(2),108,24,'#81f6ec');
+  if(difficulty?.hunters)txt('EVIL SNAD',179,222,'#ff8787');
+  txt('FRAME '+(level+1)+'   WAVE '+(species+1)+'/3   '+(infiniteRun?'MIXED':invaderSpecies[species].toUpperCase()),8,222);
   txt('LEFT/RIGHT: MOVE    HOLD SPACE: PULSE',8,234);
   if(!waveExit){
     if(collided){takeInvaderHit();animateShipHit(0);}
@@ -383,7 +493,12 @@ function invaders(dt){
     if(exit.time>=.85)initInvaders(ship);
   }else if(exit.time>=.54){
     waveExit=null;
-    showClearHandoff();
+    if(infiniteRun){
+      player=1-player;
+      status();
+      showTurn('win',()=>initInvaders());
+    }
+    else showClearHandoff();
   }else if(exit.time>.34){
     rect(0,0,256,240,'rgba(255,255,255,'+((exit.time-.34)/.2)+')');
   }

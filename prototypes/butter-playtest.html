@@ -7,7 +7,7 @@ body:has(#c:not([hidden])) #status{margin:3px}
 body:has(#c:not([hidden])) label{display:inline-flex;max-width:190px}
 @media(max-height:650px){body:has(#c:not([hidden]))>h1{display:none}#c{width:min(768px,100%,calc((100vh - 104px)*1.06667))}body:has(#c:not([hidden])) button{margin:2px;padding:5px}}
 @media(max-height:650px){#c{width:min(768px,100%,calc((100vh - 142px)*1.06667))}}
-</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnShutter" aria-hidden="true" hidden></div><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><div id="cleanRibbon" hidden>★ Clean clear ★</div><button id="continueTurn">GO!</button><button id="handoffMenu">Main menu</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
+</style><link rel="stylesheet" href="arcade-menu.css"></head><body><canvas id="botMark" width="24" height="15" aria-hidden="true"></canvas><h1>COUNCIL BOT '86</h1><p id="status">MANDATORY HUMAN PROFICIENCY TEST</p><div id="menu"></div><button id="back" hidden>MENU</button><span id="menuSettings"><small id="audioHint" hidden>Click anywhere or press a key for music.</small> <button id="soundToggle" aria-pressed="true">SOUND ON</button><label>Volume <input id="volume" type="range" min="0" max="100" value="70"></label><button id="reset">RESET PROGRESS</button></span><div><canvas id="c" width="512" height="480" hidden></canvas></div><div id="handoff" hidden role="dialog" aria-modal="true" aria-labelledby="handoffText"><div class="stage"><div id="turnShutter" aria-hidden="true" hidden></div><div id="turnPoster" hidden></div><div id="handoffDetail"></div><h1 id="handoffTitle" class="fighttype"></h1><div id="trophyArt" hidden><img id="awardCup" alt="Gold trophy engraved Congratulations sisters!"></div><h2 id="handoffText" class="fighttype"></h2><div id="cleanRibbon" hidden>★ Clean clear ★</div><button id="goInfinite" hidden>GO INFINITE</button><button id="continueTurn">GO!</button><button id="handoffMenu">Main menu</button></div></div><div id="reactor" hidden><h2 id="round"></h2><p style="margin:6px">Mix the light colors. Spin the arc to aim.</p><canvas id="reactorCanvas" width="640" height="560" style="width:100%;max-width:640px;touch-action:none" aria-label="Color prediction arc. Drag to spin the colors under the target wedge; arrow keys or buttons rotate." tabindex="0"></canvas><div><button id="spinLeft">↶</button><button id="spinRight">↷</button><button id="submit">FIRE (SPACE)</button><button id="reactorNext" hidden>CONTINUE</button></div><p id="feedback" aria-live="polite" style="min-height:40px;margin:6px"></p></div>
 <dialog id="progressDialog" aria-labelledby="progressTitle" aria-describedby="progressDetail">
   <h2 id="progressTitle"></h2><p id="progressDetail"></p>
   <form method="dialog"><button value="cancel" autofocus>Cancel</button><button value="accept" id="progressAccept"></button></form>
@@ -46,7 +46,9 @@ const limits={butter:3,invaders:9,reactor:3};
 progress.reactor=Math.min(progress.reactor,limits.reactor);
 // Older saves already own their completed cards; show those seals quietly.
 if(!progress.menuSeals)progress.menuSeals=Object.keys(limits).filter(k=>progress[k]>=limits[k]);
-function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){prizeFilm.stop();if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
+function save(nextPlayer=player){progress.nextPlayer=nextPlayer;if(!progress.prizeUnlocked && Object.keys(limits).every(k=>progress[k]>=limits[k])){progress.prizeUnlocked=true;}try{localStorage.setItem('hunt86ButterPlaytest1',JSON.stringify({...progress,invadersNineWaves:true}))}catch{}}function swap(){player=1-player;save();status()}function status(extra=''){ $('status').textContent=mode?`${titles[mode]} • ${names[player]}'s turn ${extra}`:`TESTS PASSED: ${Object.keys(limits).filter(k=>progress[k]>=limits[k]).length}/3` }function menu(){
+  infiniteRun=null;
+  prizeFilm.stop();if(mode==='invaders')save(progress.nextPlayer??player);player=progress.nextPlayer===1?1:0;prizeKeys="";playMusic('menu');transition=null;$('handoff').hidden=true;mode='';keys={};$('menu').hidden=false;$('menuSettings').hidden=false;$('back').hidden=c.hidden=$('reactor').hidden=true;$('menu').replaceChildren();for(const k in titles){
   const unit={butter:'courses',invaders:'waves',reactor:'rounds'}[k];
   const summary=progress[k]>=limits[k]?'★ Complete':progress[k]+' / '+limits[k]+' '+unit;
   const card=arcadeChoice(k,titles[k],summary,()=>start(k));
@@ -97,7 +99,11 @@ function start(k){
     'Replay',document.querySelector('#menu .'+k),()=>{
       progress[k]=0;
       if(progress.dirtyRound)delete progress.dirtyRound[k];
-      if(k==='invaders')delete progress.candles;
+      if(k==='invaders'){
+        delete progress.candles;
+        delete progress.invaderScore;
+        delete progress.invaderMultiplier;
+      }
       if(k==='reactor')progress.reactorCharge=1;
       save();enterGame(k);
     });
@@ -115,14 +121,16 @@ function showCleanRibbon(won){
   const stage=mode==='invaders'?Math.floor((progress.invaders-1)/3):progress[mode]-1;
   $('cleanRibbon').hidden=!won || progress.dirtyRound?.[mode]===stage;
 }
-function showTurn(kind,go){$('handoffMenu').hidden=false;showCleanRibbon(kind==='win');prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=kind;
+function showTurn(kind,go){
+  $('goInfinite').hidden=true;
+  $('handoffMenu').hidden=false;showCleanRibbon(kind==='win');prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=kind;
 $('handoff').dataset.game=mode;
 $('turnPoster').hidden=false;
 $('turnPoster').replaceChildren(posterFor(mode));
 if(kind!=='start')paintResultBackdrop(mode);
 $('turnShutter').hidden=kind==='start';
 transition={go};$('handoffTitle').textContent=kind==='win'?'You won!':kind==='loss'?'You lost!':'';$('handoffTitle').hidden=kind==='start';$('handoffText').textContent=kind==='start'?"Next is "+names[player]+"'s turn!":names[player]+", you’re up!";$('handoffDetail').textContent = mode === 'butter' ? 'Get the lettuce!' : mode === 'invaders'
-  ? 'Level '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
+  ? 'Frame '+(1+Math.floor(progress.invaders/3))+' · '+invaderSpecies[progress.invaders%3]+(elderCounts[progress.invaders]?' · Pulse the pods to free the elders':'')
   : titles[mode].toUpperCase();
 if(kind!=='start'){
   const cleared=kind==='win';
@@ -133,8 +141,19 @@ if(kind!=='start'){
   }[mode];
   $('handoffDetail').textContent=titles[mode]+' · '+result;
 }
+if(mode==='invaders' && kind==='win'){
+  $('handoffDetail').textContent='Frame '+Math.floor(run.invaders/3)+' clear · '+run.invaderScore+' pts · ×'+run.invaderMultiplier.toFixed(2);
+  if(infiniteRun){
+    $('cleanRibbon').hidden=!infiniteRun.clean;
+    $('handoffText').textContent=names[player]+' · Infinite frame '+(1+Math.floor(run.invaders/3));
+  }
+}
 $('trophyArt').hidden=true;$('continueTurn').textContent='GO!';$('handoff').hidden=false;$('continueTurn').focus();playMusic(kind);}
 function showTrophy(prize=false){$('handoffMenu').hidden=true;$('turnShutter').hidden=true;showCleanRibbon(!prize);prizeFilm.canvas.remove();$('handoffText').hidden=false;keys={};$('handoff').dataset.scene=prize?'prize':'trophy';$('turnPoster').hidden=true;transition={go:menu};$('handoffTitle').hidden=false;$('handoffTitle').textContent='You won!';$('handoffText').textContent='Congratulations sisters!';$('handoffDetail').textContent=prize ? 'BALLROOM FINALE' : titles[mode].toUpperCase()+' • COMPLETE';
+$('goInfinite').hidden=prize || mode!=='invaders';
+if(!$('goInfinite').hidden){
+  $('handoffDetail').textContent='3 frames clear · '+progress.invaderScore+' pts · ×'+progress.invaderMultiplier.toFixed(2);
+}
 if(prize){
   $('handoffTitle').textContent='Prize unlocked!';
   $('handoffText').textContent='';
@@ -144,6 +163,10 @@ if(prize){
 
 }else $('awardCup').src=mode+'-cup.png';
 $('trophyArt').hidden=prize;const art=$('trophyArt');art.style.animation='none';void art.offsetWidth;art.style.animation='';$('continueTurn').textContent='RETURN TO MENU';$('handoff').hidden=false;$('continueTurn').focus();playMusic(prize?'prize':'trophy');}
+$('goInfinite').onclick=()=>{
+  transition={go:startInfinite};
+  $('continueTurn').click();
+};
 $('continueTurn').onclick=()=>{const go=transition?.go;transition=null;keys={};$('handoff').hidden=true;stopTransition();if(go)go();if(mode&&!transition)playMusic(mode);};
 $('handoffMenu').onclick=()=>{
   const game=mode;
