@@ -146,22 +146,66 @@ function equipInvader(a,level){
   a.armored=a.species===0 && level>=3 && Math.random()<Math.min(.8,.12+.04*(level-3));
   a.formal=a.species===1 && level>=4 && Math.random()<Math.min(.85,.15+.045*(level-4));
 }
-// The column above a vacancy moves down one slot, leaving its top open.
-function reinforce(hit,level){
-  if(!reserves || hit.hunter)return;
-  reserves--;
-  let slot=hit.slot;
-  while(slot>=5){
-    const above=aliens.find(a=>a.alive && a.slot===slot-5);
-    if(!above)break;
-    above.slot=slot;
-    slot-=5;
+// Refill in small groups. Keep the first deadline even if more kills follow.
+const refillInterval=1.3;
+let refillDelay=0, formationSize=0;
+function updateReserves(dt,level){
+  if(!reserves)return;
+  const rank=aliens.filter(a=>!a.hunter);
+  const vacancies=formationSize-rank.length;
+  if(!vacancies)return;
+  refillDelay-=dt;
+  if(rank.length && refillDelay>0)return;
+
+  const slots=Array(20).fill(null);
+  for(const a of rank)slots[a.slot]=a;
+
+  // Account for the formation's sway while the new ships descend.
+  const futureOffset=Math.sin((elapsed+.65)*(difficulty?.sway??.65+level*.15))*19;
+  const columns=[0,1,2,3,4].map(col=>{
+    const center=40+43*col;
+    const x=center+offset;
+    const clear=Math.abs(x-ship)>34 && Math.abs(center+futureOffset-ship)>34
+      && shots.every(s=>Math.abs(s.x-x)>23);
+    const depth=rank.filter(a=>a.slot%5===col).length;
+    return {col,clear,priority:(clear?10:0)-depth+Math.random()};
+  });
+  columns.sort((a,b)=>b.priority-a.priority);
+  // If every lane is busy, still send one so the player can't stall a wave.
+  const lanes=Math.max(1,columns.filter(c=>c.clear).length);
+  const count=Math.min(3,lanes,vacancies,reserves);
+  for(const {col} of columns.slice(0,count)){
+    openTopSlot(slots,col);
+    const a={alive:true,slot:col,y:18,phase:Math.random()*Math.PI,rate:1,
+      gesture:Math.floor(Math.random()*3),species:infiniteRun?Math.floor(Math.random()*3):attemptWave%3};
+    equipInvader(a,level);
+    moveToSlot(a,0);
+    slots[col]=a;
+    aliens.push(a);
+    reserves--;
   }
-  const newcomer={alive:true,slot,y:18,phase:Math.random()*Math.PI,rate:1,gesture:Math.floor(Math.random()*3),
-    species:infiniteRun?Math.floor(Math.random()*3):attemptWave%3};
-  equipInvader(newcomer,level);
-  moveToSlot(newcomer,0);
-  aliens.push(newcomer);
+  refillDelay=refillInterval;
+}
+
+// Shift a full row sideways one place at a time, then lower the column.
+// Each occupant travels at most one column across to make space.
+function openTopSlot(slots,col){
+  let gap=col;
+  while(gap<slots.length && slots[gap])gap+=5;
+  if(gap>=slots.length){
+    gap=slots.findIndex(a=>!a);
+    const step=Math.sign(col-gap%5);
+    while(gap%5!==col){
+      slots[gap]=slots[gap+step];
+      if(slots[gap])slots[gap].slot=gap;
+      gap+=step;
+    }
+  }
+  while(gap>=5){
+    slots[gap]=slots[gap-5];
+    slots[gap].slot=gap;
+    gap-=5;
+  }
 }
 function moveToSlot(a,dt){
   const col=a.slot%5,row=Math.floor(a.slot/5);
@@ -188,9 +232,10 @@ function initInvaders(startX=128){
   aliens=[];shots=[];bombs=[];fire=0;offset=0;elapsed=0;
   enemyFire=openingDelay(difficulty?.interval??1.25-level*.12);
   const firstGesture=Math.floor(Math.random()*3);
-  const size=difficulty?.size??5+level*2;
+  formationSize=difficulty?.size??5+level*2;
+  refillDelay=refillInterval;
   const pattern=(wave+level)%3;
-  for(let i=0;i<size;i++){
+  for(let i=0;i<formationSize;i++){
     const species=difficulty?(firstGesture+i%5+Math.floor(i/5)*(pattern+1))%3:wave%3;
     const a={slot:i,species,alive:true,gesture:(firstGesture+i)%3,
       phase:Math.random()*Math.PI/2,rate:.90+Math.random()*.20};
@@ -461,6 +506,7 @@ function invaders(dt){
     firedRadius=pairs;fire=.19;invaderSound('pulse');
   }
   offset=Math.sin(elapsed*(difficulty?.sway??.65+level*.15))*19;
+  updateReserves(dt,level);
   const live=aliens.filter(a=>a.alive);
   const formation=live.filter(a=>!a.hunter);
   for(const a of formation)moveToSlot(a,dt);
@@ -522,8 +568,7 @@ function invaders(dt){
       const base=hit.hunter?250:hit.formal?200:100;
       awardInvaderPoints(base+(hit.armored?50:0));
       invaderSound('deactivate');hit.alive=false;s.y=-20;
-      reinforce(hit,level);
-      if(!aliens.some(a=>a.alive)){
+      if(!reserves && !aliens.some(a=>a.alive)){
         waveExit={time:0,x:alienX(hit),y:hit.y};
         run.invaders++;
         if(species===2){
